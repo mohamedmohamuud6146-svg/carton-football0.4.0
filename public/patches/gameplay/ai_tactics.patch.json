@@ -1,0 +1,9 @@
+{
+  "module": "gameplay",
+  "aiAttackAggression": 1.08,
+  "aiShotFrequencyMultiplier": 1.12,
+  "aiLongShotEnabled": true,
+  "aiThroughBallRate": 0.42,
+  "pressAndCoverEnabled": true,
+  "constantForwardRuns": true
+}
