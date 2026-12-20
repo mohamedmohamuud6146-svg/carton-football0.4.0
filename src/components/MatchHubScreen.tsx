@@ -166,12 +166,12 @@ export function MatchHubScreen({
     );
     if (validDerbies.length > 0) {
       const [h, a] = validDerbies[Math.floor(Math.random() * validDerbies.length)];
-      onUpdateSettings({ homeTeamId: h, awayTeamId: a, homeUseClubSquad: true });
+      onUpdateSettings({ homeTeamId: h, awayTeamId: a, homeUseClubSquad: false });
     } else if (REAL_TEAMS.length >= 2) {
       const idx1 = Math.floor(Math.random() * REAL_TEAMS.length);
       let idx2 = Math.floor(Math.random() * REAL_TEAMS.length);
       if (idx2 === idx1) idx2 = (idx2 + 1) % REAL_TEAMS.length;
-      onUpdateSettings({ homeTeamId: REAL_TEAMS[idx1].id, awayTeamId: REAL_TEAMS[idx2].id, homeUseClubSquad: true });
+      onUpdateSettings({ homeTeamId: REAL_TEAMS[idx1].id, awayTeamId: REAL_TEAMS[idx2].id, homeUseClubSquad: false });
     }
   };
 
@@ -367,7 +367,7 @@ export function MatchHubScreen({
                     }`}
                   >
                     <Users className="w-3.5 h-3.5" />
-                    <span>{isAr ? 'تشكيلتي' : 'My Squad'}</span>
+                    <span>{isAr ? 'فريق الأحلام (تشكيلتي)' : 'Dream Team'}</span>
                   </button>
                   <button
                     type="button"

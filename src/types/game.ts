@@ -6,7 +6,17 @@ export type TacticStyle = 'BALANCED' | 'HIGH_PRESS' | 'COUNTER' | 'TIKI_TAKA';
 export type TacticMentality = 'DEFENSIVE' | 'BALANCED' | 'ATTACKING';
 export type MatchTempo = 'SLOW' | 'BALANCED' | 'FAST';
 export type GraphicsQuality = 'AUTO' | 'SMOOTH' | 'BALANCED' | 'ULTRA';
-export type CameraPreset = 'FIRST_PERSON' | 'BROADCAST' | 'WIDE' | 'DYNAMIC' | 'CLOSE' | 'TACTICAL';
+export type CameraPreset =
+  | 'FIRST_PERSON'
+  | 'BROADCAST'
+  | 'PES_WIDE'
+  | 'WIDE'
+  | 'DYNAMIC'
+  | 'CLOSE'
+  | 'TACTICAL'
+  | 'GOAL_NET'
+  | 'END_TO_END'
+  | 'STADIUM_HIGH';
 export type PassAssist = 'MANUAL' | 'BALANCED' | 'ASSISTED';
 export type AimGuideMode = 'ALWAYS' | 'ON_HOLD' | 'OFF';
 export type AppScreen =
@@ -154,26 +164,26 @@ export const BALL_RADIUS = 0.18;
 export const BALL_MASS = 0.43;
 export const PLAYER_BASE_HEIGHT = 1.85;
 
-/** Enlarged stadium pitch giving every player true 11v11 positional room */
+/** Grand enlarged PES-scale stadium pitch giving every player wide tactical lanes & deep billowing nets */
 export const PITCH_PRESETS: Record<MatchMode, PitchSpec> = {
   '11v11': {
     mode: '11v11',
-    length: 120,
-    width: 78,
-    halfL: 60,
-    halfW: 39,
-    goalWidth: 10.6,
-    goalHeight: 3.45,
-    goalDepth: 3.6,
-    penAreaLength: 18.5,
-    penAreaWidth: 44,
-    goalAreaLength: 6.5,
-    goalAreaWidth: 20.5,
-    penaltySpot: 12,
-    centerRadius: 9.8,
-    cornerRadius: 1.4,
-    runoffX: 10,
-    runoffZ: 9,
+    length: 124,
+    width: 80,
+    halfL: 62,
+    halfW: 40,
+    goalWidth: 10.8,
+    goalHeight: 3.55,
+    goalDepth: 4.1,
+    penAreaLength: 19.0,
+    penAreaWidth: 45,
+    goalAreaLength: 6.8,
+    goalAreaWidth: 21.0,
+    penaltySpot: 12.2,
+    centerRadius: 10.0,
+    cornerRadius: 1.5,
+    runoffX: 11,
+    runoffZ: 10,
   },
 };
 
@@ -294,6 +304,13 @@ export interface GameSettings {
   stadiumId?: string;
   fpv5v5Enabled?: boolean;
   crowdChantsEnabled?: boolean;
+  tacticLineHeight?: number;
+  tacticWidth?: number;
+  tacticPressing?: 'DROP_BACK' | 'BALANCED' | 'PRESS_HEAVY_TOUCH' | 'CONSTANT_PRESS';
+  tacticBuildUp?: 'POSSESSION' | 'BALANCED' | 'LONG_DIRECT';
+  tacticChanceCreation?: 'PATIENT' | 'DIRECT_PASSES' | 'FORWARD_RUNS';
+  tacticFullbackJoin?: boolean;
+  tacticCdmDrop?: boolean;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -304,7 +321,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   tempo: 'BALANCED',
   camera: 'BROADCAST',
   passAssist: 'BALANCED',
-  aimGuides: 'ALWAYS',
+  aimGuides: 'ON_HOLD',
   matchMinutes: 3,
   soundEnabled: true,
   soundVolume: 0.72,
@@ -502,6 +519,47 @@ export interface MatchSnapshot {
   challengeRewardCoins?: number;
   challengeCompleted?: boolean;
   bonusCoinsEarned?: number;
+  dribbleMode?: string;
+  animState?: string;
+  tacticLineHeight?: number;
+  tacticWidth?: number;
+  tacticPressing?: string;
+  tacticBuildUp?: string;
+  tacticFullbackJoin?: boolean;
+  tacticCdmDrop?: boolean;
+  playerLabels?: ProjectedPlayerLabel[];
+  trainingOpponentMode?: TrainingOpponentMode;
+  goalProbabilityPct?: number;
+  varReview?: VarReviewState | null;
+  replayActive?: boolean;
+  replayProgress?: number;
+  replayAvailable?: boolean;
+}
+
+export type TrainingOpponentMode = 'SOLO' | 'AI';
+
+export interface VarReviewState {
+  id: string;
+  type: 'OFFSIDE' | 'GOAL_CHECK' | 'PENALTY_CHECK';
+  verdict: 'OFFSIDE' | 'ONSIDE_GOAL' | 'PENALTY_CONFIRMED';
+  marginCm: number;
+  offsideLineX: number;
+  attackerX: number;
+  ballX: number;
+  spotZ: number;
+  team: TeamSide;
+}
+
+export interface ProjectedPlayerLabel {
+  id: string;
+  name: string;
+  shirtNumber: number;
+  team: TeamSide;
+  screenX: number; // 0..1 normalized viewport X
+  screenY: number; // 0..1 normalized viewport Y
+  isActive: boolean;
+  isCarrier: boolean;
+  distanceScale: number;
 }
 
 export interface RefereeCardEvent {

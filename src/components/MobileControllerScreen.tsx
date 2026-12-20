@@ -263,6 +263,7 @@ export function MobileControllerScreen({ initialCode = '', initialSlot }: Mobile
   );
 
   const bindBtn = (key: keyof PadState, haptic: 'light' | 'medium' | 'heavy' = 'light') => ({
+    style: { touchAction: 'none' as const },
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
@@ -282,6 +283,9 @@ export function MobileControllerScreen({ initialCode = '', initialSlot }: Mobile
       e.preventDefault();
       setBtn(key, false);
     },
+    onTouchEnd: () => setBtn(key, false),
+    onTouchCancel: () => setBtn(key, false),
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   });
 
   const updateStickFromPoint = useCallback(
@@ -308,9 +312,9 @@ export function MobileControllerScreen({ initialCode = '', initialSlot }: Mobile
         mz: Math.abs(nz) < 0.08 ? 0 : nz,
       };
       dirtyRef.current = true;
-      sendStateNow();
+      // Let the 33ms heartbeat flush high-frequency stick drags cleanly (avoids WebSocket flooding)
     },
-    [sendStateNow],
+    [],
   );
 
   const resetStick = useCallback(() => {
@@ -483,6 +487,9 @@ export function MobileControllerScreen({ initialCode = '', initialSlot }: Mobile
             }}
             onPointerUp={resetStick}
             onPointerCancel={resetStick}
+            onTouchEnd={resetStick}
+            onTouchCancel={resetStick}
+            style={{ touchAction: 'none' }}
             className="relative flex h-40 w-40 items-center justify-center rounded-full border-2 border-cyan-400/35 bg-slate-900/80 shadow-[inset_0_0_28px_rgba(34,211,238,0.16)] sm:h-44 sm:w-44"
           >
             {/* Crosshair rings */}

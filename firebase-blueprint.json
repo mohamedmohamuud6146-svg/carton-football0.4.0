@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public club identity shown on leaderboards and friend match lobbies without exposing PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "clubName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "teamOvr": { "type": "number" },
+        "matchesPlayed": { "type": "number" },
+        "wins": { "type": "number" },
+        "goalsScored": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "clubName", "teamOvr", "matchesPlayed", "wins", "goalsScored", "createdAt", "updatedAt"]
+    },
+    "UserCloudSave": {
+      "title": "UserCloudSave",
+      "description": "Owner-isolated club save snapshot syncing coins, GP, owned roster IDs, lineups, and settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "coins": { "type": "number" },
+        "gp": { "type": "number" },
+        "matchesPlayed": { "type": "number" },
+        "wins": { "type": "number" },
+        "draws": { "type": "number" },
+        "losses": { "type": "number" },
+        "goalsScored": { "type": "number" },
+        "ownedCount": { "type": "number" },
+        "lineup11Ids": { "type": "array" },
+        "lineup5Ids": { "type": "array" },
+        "savePayload": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "coins", "gp", "matchesPlayed", "wins", "lineup11Ids", "lineup5Ids", "savePayload", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Competitive ranked standings entry linked strictly to authenticated uid.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "clubName": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "points": { "type": "number" },
+        "wins": { "type": "number" },
+        "goalsScored": { "type": "number" },
+        "teamOvr": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "clubName", "points", "wins", "goalsScored", "teamOvr", "updatedAt"]
+    },
+    "MatchReport": {
+      "title": "MatchReport",
+      "description": "Completed match record owned by the submitting player.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["5v5", "11v11"] },
+        "context": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "homeTeam": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "awayTeam": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "homeScore": { "type": "number" },
+        "awayScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mode", "context", "homeTeam", "awayTeam", "homeScore", "awayScore", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public club summary per player (strictly non-PII)."
+    },
+    "/users/{userId}/cloud/{docId}": {
+      "schema": { "$ref": "#/entities/UserCloudSave" },
+      "description": "Private player save snapshot owned exclusively by userId."
+    },
+    "/leaderboards/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global seasonal leaderboard ranking documents."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchReport" },
+      "description": "Player match result records."
+    }
+  }
+}

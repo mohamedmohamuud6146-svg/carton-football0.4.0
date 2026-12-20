@@ -41,10 +41,50 @@ export function Minimap({ data }: MinimapProps) {
     const tx = (x: number) => 4 + ((x + data.halfL) / (data.halfL * 2)) * (w - 8);
     const ty = (z: number) => 4 + ((z + data.halfW) / (data.halfW * 2)) * (h - 8);
 
-    // Players
+    const bx = tx(data.ballX);
+    const by = ty(data.ballZ);
+
+    // Find active player or ball carrier as passing hub
+    const carrierOrActive = data.players.find((p) => p.hasBall || p.active) || data.players[0];
+
+    if (carrierOrActive) {
+      const hubX = tx(carrierOrActive.x);
+      const hubY = ty(carrierOrActive.z);
+
+      // Draw Passing Radar Lanes to teammates
+      for (const p of data.players) {
+        if (p === carrierOrActive || p.team !== carrierOrActive.team) continue;
+        const px = tx(p.x);
+        const py = ty(p.z);
+        const dist = Math.hypot(px - hubX, py - hubY);
+        if (dist < w * 0.45) {
+          ctx.beginPath();
+          ctx.setLineDash([2, 3]);
+          ctx.moveTo(hubX, hubY);
+          ctx.lineTo(px, py);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    }
+
+    // Players & Run Vectors
     for (const p of data.players) {
       const px = tx(p.x);
       const py = ty(p.z);
+
+      // Draw run vector arrow for active/teammate players moving forward
+      if (p.team === 'home' && !p.isGK) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + 6, py);
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
       ctx.beginPath();
       ctx.arc(px, py, p.active ? 4.2 : 3.0, 0, Math.PI * 2);
       ctx.fillStyle = p.team === 'home' ? (p.isGK ? '#4ade80' : '#38bdf8') : p.isGK ? '#f59e0b' : '#ef4444';
@@ -57,8 +97,6 @@ export function Minimap({ data }: MinimapProps) {
     }
 
     // Ball
-    const bx = tx(data.ballX);
-    const by = ty(data.ballZ);
     ctx.beginPath();
     ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';

@@ -532,6 +532,74 @@ export class FootballAudio {
     }
   }
 
+  /** Multi-stage aerial pyrotechnics boom & sparkle crackle for goal celebrations */
+  public playFireworksBurst(shells = 3): void {
+    if (!this.canSpawn() || !this.ctx || !this.masterGain || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < shells; i++) {
+      const t = now + i * 0.42 + Math.random() * 0.08;
+      // Low mortar launch thump
+      const sub = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(145 - i * 12, t);
+      sub.frequency.exponentialRampToValueAtTime(32, t + 0.28);
+      sg.gain.setValueAtTime(0.001, t);
+      sg.gain.linearRampToValueAtTime(0.28, t + 0.014);
+      sg.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      sub.connect(sg);
+      sg.connect(this.masterGain);
+      sub.start(t);
+      sub.stop(t + 0.36);
+
+      // High shimmering crackle spray
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(1600 + i * 320, t + 0.08);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.001, t + 0.08);
+      ng.gain.linearRampToValueAtTime(0.14, t + 0.11);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+      n.connect(hp);
+      hp.connect(ng);
+      ng.connect(this.masterGain);
+      n.start(t + 0.08);
+      n.stop(t + 0.65);
+    }
+  }
+
+  /** Full celebratory goal audio extravaganza synced with 3D fireworks, lights, and tifo */
+  public playGoalCelebrationExtravaganza(isHome: boolean): void {
+    this.playGoalRoar();
+    if (!isHome) return;
+    this.playFireworksBurst(4);
+    if (!this.canSpawn() || !this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime + 0.12;
+    // Triumphant brass fanfare triad (C5 - E5 - G5 - C6)
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      if (!this.ctx || !this.masterGain) return;
+      const osc = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      const t = now + idx * 0.12;
+      osc.frequency.setValueAtTime(f, t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2100, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.88);
+    });
+  }
+
   public playTackle(): void {
     if (!this.canSpawn() || !this.ctx || !this.masterGain || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;

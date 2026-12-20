@@ -3,12 +3,15 @@ import {
   ArrowLeftRight,
   Camera,
   FastForward,
+  Film,
   Gamepad2,
+  HelpCircle,
   LogOut,
   Monitor,
   Pause,
   Play,
   RotateCcw,
+  Sliders,
   Smartphone,
   Smile,
   Target,
@@ -16,7 +19,13 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
+import {
+  loadControlsLayout,
+  type ControlWidgetId,
+  type ControlsLayoutConfig,
+} from '../game/controlsLayout';
 import type { FootballEngine } from '../game/engine';
+import { calibrateAnalogInput } from '../game/movementPhysics';
 import { useDeviceProfile } from '../hooks/useDeviceProfile';
 import { friendMatchClient } from '../services/friendMatchClient';
 import type {
@@ -27,6 +36,7 @@ import type {
   TrainingDrill,
 } from '../types/game';
 import { triggerHaptic } from '../utils/haptics';
+import { ControlsLayoutEditor } from './ControlsLayoutEditor';
 import { Minimap } from './Minimap';
 import { PauseHub } from './PauseHub';
 import { PlayerCard } from './PlayerCard';
@@ -89,14 +99,29 @@ export function MatchHUD({
     pointerId: number | null;
     startX: number;
     startY: number;
-    gesture: 'NONE' | 'UP' | 'DOWN' | 'CURVE_L' | 'CURVE_R';
+    gesture: 'NONE' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+    fakeFired: boolean;
   }>({
     pointerId: null,
     startX: 0,
     startY: 0,
     gesture: 'NONE',
+    fakeFired: false,
   });
-  const [shootGesture, setShootGesture] = useState<'NONE' | 'UP' | 'DOWN' | 'CURVE_L' | 'CURVE_R'>('NONE');
+  const [shootGesture, setShootGesture] = useState<'NONE' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT'>('NONE');
+  const [shootPressed, setShootPressed] = useState(false);
+  const [controlsLayout, setControlsLayout] = useState<ControlsLayoutConfig>(() => loadControlsLayout());
+  const [controlsEditorOpen, setControlsEditorOpen] = useState(false);
+
+  const getWidgetStyle = (id: ControlWidgetId) => {
+    const w = controlsLayout[id];
+    const tx = Math.round(w.offsetX * (typeof window !== 'undefined' ? window.innerWidth : 800));
+    const ty = Math.round(w.offsetY * (typeof window !== 'undefined' ? window.innerHeight : 450));
+    return {
+      transform: `translate(${tx}px, ${ty}px) scale(${w.scale})`,
+      opacity: w.opacity,
+    };
+  };
   const setPieceDragRef = useRef<{ pointerId: number | null; lastX: number; lastY: number }>({
     pointerId: null,
     lastX: 0,
@@ -108,6 +133,7 @@ export function MatchHUD({
   const [subPickedReserve, setSubPickedReserve] = useState<string | null>(null);
   const [subDragReserve, setSubDragReserve] = useState<string | null>(null);
   const [subFeedback, setSubFeedback] = useState('');
+  const [showKeysHint, setShowKeysHint] = useState(false);
 
   useEffect(() => {
     if (!snap.onlineRole) return;
@@ -181,9 +207,10 @@ export function MatchHUD({
     const kx = dist > 2 ? Math.cos(angle) * clamped : 0;
     const ky = dist > 2 ? Math.sin(angle) * clamped : 0;
     setStickKnob({ x: kx, y: ky });
+    const cal = calibrateAnalogInput(kx / maxR, ky / maxR, 0.12);
     engine.setVirtualInput({
-      moveX: kx / maxR,
-      moveZ: ky / maxR,
+      moveX: cal.x,
+      moveZ: cal.z,
     });
   };
 
@@ -376,6 +403,28 @@ export function MatchHUD({
                 {label}
               </button>
             ))}
+            <span className="w-px h-5 bg-white/15 mx-0.5 shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-0.5 shrink-0">
+              {(
+                [
+                  ['SOLO', isAr ? 'انفرادي' : 'Solo'],
+                  ['AI', isAr ? 'ضد الذكاء' : 'VS AI'],
+                ] as const
+              ).map(([mode, lbl]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => engine?.setTrainingOpponentMode(mode)}
+                  className={`px-2 py-1 rounded text-[10px] font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                    (snap.trainingOpponentMode ?? 'AI') === mode
+                      ? 'bg-amber-400 text-[#0b1626]'
+                      : 'text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="flex-1 flex flex-wrap items-center gap-2">
@@ -497,6 +546,19 @@ export function MatchHUD({
               style={{ backgroundColor: 'rgba(6, 12, 34, 0.85)' }}
             >
               {useTouchControls ? <Smartphone className="w-4 h-4" /> : <Monitor className="w-4 h-4" />}
+            </button>
+          )}
+
+          {useTouchControls && (
+            <button
+              type="button"
+              onClick={() => setControlsEditorOpen(true)}
+              title={isAr ? 'تخصيص أماكن وحجم الأزرار' : 'Customize Touch Controls'}
+              aria-label={isAr ? 'تخصيص أماكن وحجم الأزرار' : 'Customize Touch Controls'}
+              className="p-2 rounded-md border border-emerald-300/45 text-emerald-200 hover:bg-emerald-500/20 cursor-pointer"
+              style={{ backgroundColor: 'rgba(6, 12, 34, 0.85)' }}
+            >
+              <Sliders className="w-4 h-4" />
             </button>
           )}
 
@@ -636,6 +698,18 @@ export function MatchHUD({
               <span className="text-[10px] font-black leading-none">FPV</span>
             )}
           </button>
+          {snap.replayAvailable && !snap.replayActive && (
+            <button
+              type="button"
+              onClick={() => engine?.startInstantReplay()}
+              title={isAr ? 'إعادة آخر لقطة' : 'Instant Replay'}
+              className="flex items-center gap-1 px-2 py-1.5 rounded-md border border-amber-300/50 text-amber-200 hover:bg-amber-500/20 text-[10px] font-extrabold cursor-pointer"
+              style={{ backgroundColor: 'rgba(11, 22, 38, 0.88)' }}
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{isAr ? 'إعادة' : 'Replay'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => engine?.togglePause()}
@@ -647,6 +721,132 @@ export function MatchHUD({
           </button>
         </div>
       </div>
+
+      {/* Live Instant Replay Playback Bar */}
+      {snap.replayActive && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-auto flex items-center gap-3 px-4 py-2 rounded-xl border border-amber-300/70 bg-[#0b1626]/95 shadow-2xl text-white">
+          <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-300">
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+            {isAr ? 'إعادة اللقطة' : 'REPLAY'}
+          </span>
+          <div className="w-28 sm:w-44 h-1.5 rounded-full bg-white/15 overflow-hidden">
+            <div
+              className="h-full bg-amber-400 transition-all duration-75"
+              style={{ width: `${Math.round((snap.replayProgress ?? 0) * 100)}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => engine?.stopInstantReplay()}
+            className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-[11px] font-bold cursor-pointer"
+          >
+            {isAr ? 'تخطي' : 'Skip'}
+          </button>
+        </div>
+      )}
+
+      {/* Live Goal Probability (xG %) Badge on Set Pieces & Scoring Chances */}
+      {!snap.replayActive &&
+        !isIntro &&
+        (snap.goalProbabilityPct ?? 0) > 0 &&
+        (snap.phase === 'FREE_KICK' || snap.phase === 'PENALTY' || snap.phase === 'PLAYING') && (
+          <div
+            className="fixed top-14 end-3 z-10 pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-lg border border-amber-300/45 shadow-lg text-white"
+            style={{ backgroundColor: 'rgba(11, 22, 38, 0.88)' }}
+          >
+            <div className="flex flex-col leading-none text-end">
+              <span className="text-[9px] font-bold text-slate-300">
+                {isAr ? 'نسبة الهدف' : 'Goal Chance'}
+              </span>
+              <span
+                className={`text-sm font-black tabular-nums ${
+                  (snap.goalProbabilityPct ?? 0) >= 55
+                    ? 'text-emerald-300'
+                    : (snap.goalProbabilityPct ?? 0) >= 28
+                    ? 'text-amber-300'
+                    : 'text-slate-200'
+                }`}
+              >
+                {snap.goalProbabilityPct}%
+              </span>
+            </div>
+            <div className="w-1.5 h-7 rounded-full bg-white/15 overflow-hidden flex flex-col justify-end">
+              <div
+                className={`w-full rounded-full transition-all duration-150 ${
+                  (snap.goalProbabilityPct ?? 0) >= 55
+                    ? 'bg-emerald-400'
+                    : (snap.goalProbabilityPct ?? 0) >= 28
+                    ? 'bg-amber-400'
+                    : 'bg-sky-400'
+                }`}
+                style={{ height: `${Math.min(100, Math.max(8, snap.goalProbabilityPct ?? 0))}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+      {/* Broadcast VAR Check Overlay with Mini-Pitch Offside Line Visual */}
+      {snap.varReview && (
+        <div
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-[min(92vw,320px)] rounded-xl border-2 border-amber-300/80 shadow-2xl overflow-hidden text-white"
+          style={{ backgroundColor: 'rgba(10, 18, 34, 0.96)' }}
+        >
+          <div className="flex items-center justify-between px-3 py-1.5 bg-[#060c18] border-b border-amber-300/30">
+            <span className="text-xs font-black tracking-wider text-amber-300 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              {isAr ? 'فحص الـ VAR' : 'VAR CHECK'}
+            </span>
+            <span
+              className={`text-[10px] font-black px-2 py-0.5 rounded ${
+                snap.varReview.verdict === 'OFFSIDE'
+                  ? 'bg-rose-500/85 text-white'
+                  : 'bg-emerald-500/85 text-[#061224]'
+              }`}
+            >
+              {snap.varReview.verdict === 'OFFSIDE'
+                ? isAr
+                  ? `تسلل (${snap.varReview.marginCm} سم)`
+                  : `OFFSIDE (${snap.varReview.marginCm}cm)`
+                : snap.varReview.verdict === 'PENALTY_CONFIRMED'
+                ? isAr
+                  ? 'ركلة جزاء مؤكدة'
+                  : 'PENALTY CONFIRMED'
+                : isAr
+                ? 'هدف صحيح'
+                : 'GOAL CONFIRMED'}
+            </span>
+          </div>
+          <div className="p-2.5">
+            <div className="relative h-14 rounded-lg bg-[#1c6e38] border border-white/30 overflow-hidden">
+              <div className="absolute inset-y-0 left-1/2 w-px bg-white/35" />
+              {/* Defender blue VAR line */}
+              <div
+                className="absolute inset-y-0 w-[2px] bg-sky-300 shadow-[0_0_8px_#38bdf8]"
+                style={{
+                  left: `${Math.min(92, Math.max(8, 50 + (snap.varReview.offsideLineX / (snap.minimap.halfL || 35)) * 42))}%`,
+                }}
+              />
+              {/* Attacker red/emerald VAR line */}
+              <div
+                className={`absolute inset-y-0 w-[2px] ${
+                  snap.varReview.verdict === 'OFFSIDE'
+                    ? 'bg-rose-400 shadow-[0_0_8px_#fb7185]'
+                    : 'bg-emerald-300 shadow-[0_0_8px_#34d399]'
+                }`}
+                style={{
+                  left: `${Math.min(94, Math.max(6, 50 + (snap.varReview.attackerX / (snap.minimap.halfL || 35)) * 42))}%`,
+                }}
+              />
+              <span className="absolute bottom-1 start-1.5 text-[9px] font-bold text-sky-200 bg-black/50 px-1 rounded">
+                {isAr ? 'خط المدافع' : 'DEF'}
+              </span>
+              <span className="absolute bottom-1 end-1.5 text-[9px] font-bold text-rose-200 bg-black/50 px-1 rounded">
+                {isAr ? 'المهاجم' : 'ATT'}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 3-ACT INTRO_CINEMATIC: Act 1 Locker Room -> Act 2 Tunnel Walk-Out -> Act 3 Stadium Flyover */}
       {isIntro && (
@@ -801,6 +1001,16 @@ export function MatchHUD({
                 </button>
               ))}
             </div>
+          )}
+          {engine && snap.replayAvailable && (
+            <button
+              type="button"
+              onClick={() => engine.startInstantReplay()}
+              className="pointer-events-auto flex items-center gap-1.5 px-4 py-1.5 rounded-xl border border-amber-300/70 bg-[#0b1626]/92 hover:bg-amber-500/25 text-amber-200 text-xs font-black cursor-pointer shadow-xl"
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span>{isAr ? 'إعادة اللقطة' : 'WATCH REPLAY'}</span>
+            </button>
           )}
         </div>
       )}
@@ -1021,7 +1231,7 @@ export function MatchHUD({
                 }}
                 onPointerCancel={resetStick}
                 className="touch-control-area relative w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-white/30 flex items-center justify-center"
-                style={{ backgroundColor: 'rgba(8, 18, 52, 0.45)' }}
+                style={{ backgroundColor: 'rgba(8, 18, 52, 0.45)', ...getWidgetStyle('joystick') }}
               >
                 <div
                   className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-cyan-300 shadow-lg pointer-events-none"
@@ -1255,6 +1465,7 @@ export function MatchHUD({
                         engine?.triggerSkillMove();
                       }}
                       className="px-2.5 py-1 rounded-full border border-cyan-300/80 bg-cyan-950/85 text-cyan-100 text-[10px] font-extrabold active:scale-95 cursor-pointer shadow"
+                      style={getWidgetStyle('skill')}
                     >
                       {isAr ? 'مهارة' : 'SKILL'}
                     </button>
@@ -1320,6 +1531,7 @@ export function MatchHUD({
                   backgroundColor: isAttacking
                     ? 'rgba(120, 53, 15, 0.84)'
                     : 'rgba(49, 46, 129, 0.88)',
+                  ...getWidgetStyle('sprint'),
                 }}
               >
                 <span>{isAttacking ? (isAr ? 'جري' : 'DASH') : isAr ? 'مراقبة' : 'MATCH'}</span>
@@ -1386,6 +1598,7 @@ export function MatchHUD({
                     : isAttacking
                     ? 'rgba(12, 74, 110, 0.86)'
                     : 'rgba(15, 23, 42, 0.88)',
+                  ...getWidgetStyle(isAttacking ? 'through' : 'switch'),
                 }}
               >
                 <span>
@@ -1408,7 +1621,7 @@ export function MatchHUD({
                 )}
               </button>
 
-              {/* 3. SHOOT (Attack: hold power, ↑ chip, ↓ low, ←→ curve/Blitz, gold pulse = bicycle!) | TACKLE (Defense: slide tackle) */}
+              {/* 3. SHOOT (Attack: ↑ Lob/Chip, ← Power Shot, → Fake Shot, ↓ Finesse/Arto) | TACKLE (Defense: slide tackle) */}
               <button
                 type="button"
                 onPointerDown={(e) => {
@@ -1418,8 +1631,10 @@ export function MatchHUD({
                     startX: e.clientX,
                     startY: e.clientY,
                     gesture: 'NONE',
+                    fakeFired: false,
                   };
                   setShootGesture('NONE');
+                  setShootPressed(true);
                   if (isAttacking) {
                     if (snap.acrobaticReady) {
                       triggerHaptic([20, 15, 30]);
@@ -1432,6 +1647,7 @@ export function MatchHUD({
                       blitzCurlHeld: false,
                       chipHeld: false,
                       drivenHeld: false,
+                      stunningHeld: false,
                       shotElevation: inSetPieceAim ? curElev : 0,
                       shotCurve: inSetPieceAim ? curCurve : 0,
                     });
@@ -1448,55 +1664,81 @@ export function MatchHUD({
                   if (Math.hypot(dx, dy) < 18) return;
                   if (Math.abs(dy) >= Math.abs(dx)) {
                     if (dy < -18) {
+                      // ↑ UP = LOB / CHIP
                       st.gesture = 'UP';
                       setShootGesture('UP');
-                      const elev = Math.min(1, Math.abs(dy) / 56);
-                      engine?.setShotModifiers(elev, 0, 'CHIP');
+                      const elev = Math.min(1, Math.abs(dy) / 52);
+                      engine?.setShotModifiers(Math.max(0.75, elev), 0, 'CHIP');
                       engine?.setVirtualInput({
                         shootHeld: true,
-                        chipHeld: elev > 0.72,
+                        chipHeld: true,
                         drivenHeld: false,
                         finesseShot: false,
                         blitzCurlHeld: false,
+                        stunningHeld: false,
                       });
                     } else if (dy > 18) {
+                      // ↓ DOWN = FINESSE / ARTO
                       st.gesture = 'DOWN';
                       setShootGesture('DOWN');
-                      const elev = -Math.min(1, Math.abs(dy) / 56);
-                      engine?.setShotModifiers(elev, 0, 'DRIVEN');
+                      const curveDir = snap.minimap.ballZ >= 0 ? -0.78 : 0.78;
+                      engine?.setShotModifiers(0.22, curveDir, 'FINESSE');
                       engine?.setVirtualInput({
                         shootHeld: true,
-                        drivenHeld: true,
-                        chipHeld: false,
-                        finesseShot: false,
+                        finesseShot: true,
                         blitzCurlHeld: false,
+                        chipHeld: false,
+                        drivenHeld: false,
+                        stunningHeld: false,
                       });
                     }
-                  } else {
-                    const g = dx < 0 ? 'CURVE_L' : 'CURVE_R';
-                    st.gesture = g;
-                    setShootGesture(g);
-                    const curveVal = Math.max(-1, Math.min(1, dx / 52));
-                    const isBlitz = Math.abs(dx) > 40;
-                    engine?.setShotModifiers(0.16, curveVal, 'FINESSE');
+                  } else if (dx < -18) {
+                    // ← LEFT = POWER SHOT
+                    st.gesture = 'LEFT';
+                    setShootGesture('LEFT');
+                    engine?.setShotModifiers(0.14, 0, 'STUNNING');
                     engine?.setVirtualInput({
                       shootHeld: true,
-                      finesseShot: true,
-                      blitzCurlHeld: isBlitz,
+                      stunningHeld: true,
+                      finesseShot: false,
+                      blitzCurlHeld: false,
                       chipHeld: false,
                       drivenHeld: false,
+                    });
+                  } else if (dx > 18 && !st.fakeFired) {
+                    // → RIGHT = FAKE SHOT (trigger immediately and cancel held shot)
+                    st.gesture = 'RIGHT';
+                    st.fakeFired = true;
+                    setShootGesture('RIGHT');
+                    triggerHaptic(16);
+                    engine?.triggerFakeShot();
+                    engine?.setVirtualInput({
+                      shootHeld: false,
+                      finesseShot: false,
+                      blitzCurlHeld: false,
+                      chipHeld: false,
+                      drivenHeld: false,
+                      stunningHeld: false,
                     });
                   }
                 }}
                 onPointerUp={(e) => {
-                  if (shootSwipeRef.current.pointerId === e.pointerId) {
-                    shootSwipeRef.current.pointerId = null;
+                  const st = shootSwipeRef.current;
+                  setShootPressed(false);
+                  if (st.pointerId === e.pointerId) {
+                    st.pointerId = null;
                     setShootGesture('NONE');
-                    engine?.setVirtualInput({ shootHeld: false, blitzCurlHeld: false });
+                    if (st.fakeFired) {
+                      st.fakeFired = false;
+                      return;
+                    }
+                    engine?.setVirtualInput({ shootHeld: false, blitzCurlHeld: false, stunningHeld: false });
                   }
                 }}
                 onPointerCancel={() => {
                   shootSwipeRef.current.pointerId = null;
+                  shootSwipeRef.current.fakeFired = false;
+                  setShootPressed(false);
                   setShootGesture('NONE');
                   engine?.setVirtualInput({
                     shootHeld: false,
@@ -1504,11 +1746,14 @@ export function MatchHUD({
                     blitzCurlHeld: false,
                     chipHeld: false,
                     drivenHeld: false,
+                    stunningHeld: false,
                   });
                 }}
                 className={`absolute right-0 bottom-0 w-18 h-18 sm:w-[82px] sm:h-[82px] rounded-full border-2 text-[11px] sm:text-xs font-extrabold flex flex-col items-center justify-center active:scale-95 cursor-pointer shadow-xl leading-tight transition-colors ${
                   snap.acrobaticReady
                     ? 'border-amber-200 text-[#07113b] ring-2 ring-amber-300/90 animate-pulse'
+                    : shootGesture === 'RIGHT'
+                    ? 'border-amber-200 text-[#07113b] ring-2 ring-amber-300/90'
                     : shootGesture !== 'NONE'
                     ? 'border-emerald-200 text-white ring-2 ring-emerald-300/90'
                     : snap.chargeType === 'SHOT' && snap.chargePower >= 0.86
@@ -1519,16 +1764,19 @@ export function MatchHUD({
                   backgroundColor: snap.acrobaticReady
                     ? 'rgba(251, 191, 36, 0.96)'
                     : shootGesture === 'UP'
-                    ? 'rgba(14, 165, 233, 0.94)'
+                    ? 'rgba(14, 165, 233, 0.95)'
                     : shootGesture === 'DOWN'
-                    ? 'rgba(16, 185, 129, 0.94)'
-                    : shootGesture === 'CURVE_L' || shootGesture === 'CURVE_R'
-                    ? 'rgba(5, 150, 105, 0.94)'
+                    ? 'rgba(16, 185, 129, 0.95)'
+                    : shootGesture === 'LEFT'
+                    ? 'rgba(147, 51, 234, 0.95)'
+                    : shootGesture === 'RIGHT'
+                    ? 'rgba(245, 158, 11, 0.95)'
                     : snap.chargeType === 'SHOT' && snap.chargePower >= 0.86
                     ? 'rgba(126, 34, 206, 0.94)'
                     : snap.chargeType === 'SHOT'
                     ? 'rgba(239, 68, 68, 0.94)'
                     : 'rgba(185, 28, 28, 0.9)',
+                  ...getWidgetStyle('shoot'),
                 }}
               >
                 <span>
@@ -1539,19 +1787,19 @@ export function MatchHUD({
                     : shootGesture === 'UP'
                     ? isAr
                       ? '↑ لوب'
-                      : '↑ CHIP'
+                      : '↑ LOB'
+                    : shootGesture === 'LEFT'
+                    ? isAr
+                      ? '← باور'
+                      : '← POWER'
+                    : shootGesture === 'RIGHT'
+                    ? isAr
+                      ? '→ فيك'
+                      : '→ FAKE'
                     : shootGesture === 'DOWN'
                     ? isAr
-                      ? '↓ أرضية'
-                      : '↓ LOW'
-                    : shootGesture === 'CURVE_L'
-                    ? isAr
-                      ? '↺ بلتز'
-                      : '↺ CURL'
-                    : shootGesture === 'CURVE_R'
-                    ? isAr
-                      ? '↻ بلتز'
-                      : '↻ CURL'
+                      ? '↓ أرتو'
+                      : '↓ FINESSE'
                     : inSetPieceAim
                     ? isAr
                       ? 'تسديد'
@@ -1572,10 +1820,50 @@ export function MatchHUD({
                 ) : (
                   isAttacking &&
                   !snap.acrobaticReady && (
-                    <span className="text-[7px] text-rose-100/85">
-                      {isAr ? '↑↓←→ بلتز/لوب' : '↑↓←→ aim'}
+                    <span className="text-[6.5px] text-rose-100/90 tracking-tighter">
+                      {isAr ? '↑لوب ←باور →فيك ↓أرتو' : '↑L ←P →F ↓C'}
                     </span>
                   )
+                )}
+                {isAttacking && !snap.acrobaticReady && (shootPressed || shootGesture !== 'NONE') && (
+                  <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                    <span
+                      className={`absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap border transition-transform duration-150 ${
+                        shootGesture === 'UP'
+                          ? 'bg-sky-500 border-white text-white scale-110 shadow-lg'
+                          : 'bg-slate-950/85 border-sky-400/50 text-sky-200 opacity-85'
+                      }`}
+                    >
+                      {isAr ? '↑ لوب' : '↑ LOB'}
+                    </span>
+                    <span
+                      className={`absolute top-1/2 -left-11 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap border transition-transform duration-150 ${
+                        shootGesture === 'LEFT'
+                          ? 'bg-purple-600 border-white text-white scale-110 shadow-lg'
+                          : 'bg-slate-950/85 border-purple-400/50 text-purple-200 opacity-85'
+                      }`}
+                    >
+                      {isAr ? '← باور' : '← PWR'}
+                    </span>
+                    <span
+                      className={`absolute top-1/2 -right-10 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap border transition-transform duration-150 ${
+                        shootGesture === 'RIGHT'
+                          ? 'bg-amber-500 border-white text-slate-950 scale-110 shadow-lg'
+                          : 'bg-slate-950/85 border-amber-400/50 text-amber-200 opacity-85'
+                      }`}
+                    >
+                      {isAr ? '→ فيك' : '→ FAKE'}
+                    </span>
+                    <span
+                      className={`absolute -bottom-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[9px] font-black whitespace-nowrap border transition-transform duration-150 ${
+                        shootGesture === 'DOWN'
+                          ? 'bg-emerald-500 border-white text-white scale-110 shadow-lg'
+                          : 'bg-slate-950/85 border-emerald-400/50 text-emerald-200 opacity-85'
+                      }`}
+                    >
+                      {isAr ? '↓ أرتو' : '↓ CURL'}
+                    </span>
+                  </div>
                 )}
               </button>
 
@@ -1629,6 +1917,7 @@ export function MatchHUD({
                       : isAttacking
                       ? 'rgba(8, 145, 178, 0.88)'
                       : 'rgba(15, 118, 110, 0.88)',
+                  ...getWidgetStyle('pass'),
                 }}
               >
                 <span>
@@ -1660,51 +1949,53 @@ export function MatchHUD({
               </button>
             </div>
           ) : (
-            <div
-              className="hidden sm:flex flex-wrap justify-end items-center gap-1.5 max-w-[70vw] px-3 py-1.5 rounded-md border border-white/15 text-[10px] font-bold text-blue-100/90 shrink-0"
-              style={{ backgroundColor: 'rgba(6, 12, 34, 0.82)' }}
-            >
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-300 font-black">WASD</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-amber-300 font-black">Shift</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-black">J</span>
-              <span>{isAr ? 'باص' : 'Pass'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-sky-200 font-black">U</span>
-              <span>{isAr ? 'بينية' : 'Thru'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-rose-300 font-black">L</span>
-              <span>{isAr ? 'تسديد' : 'Shoot'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-black border border-amber-300/40">V</span>
-              <span className="text-amber-200">{isAr ? 'مقصية' : 'Bicycle'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 font-black border border-emerald-400/50">O</span>
-              <span className="text-emerald-200">{isAr ? 'بلتز' : 'Blitz'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 font-black border border-sky-400/50">Q</span>
-              <span className="text-sky-200">{isAr ? 'دابل تاتش' : 'Double Touch'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-orange-500/25 text-orange-200 font-black border border-orange-400/50">P</span>
-              <span className="text-orange-200">{isAr ? 'باور شوت' : 'Power'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-300 font-black">Z</span>
-              <span>{isAr ? 'منحنية' : 'Curve'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-amber-200 font-black">H</span>
-              <span>{isAr ? 'لوب' : 'Chip'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-black">C</span>
-              <span>{isAr ? 'أرضية' : 'Driven'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-orange-300 font-black">G</span>
-              <span>{isAr ? 'حماية' : 'Shield'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-lime-300 font-black">I</span>
-              <span>{isAr ? 'عرضية' : 'Cross'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-fuchsia-300 font-black">K</span>
-              <span>{isAr ? 'مهارة' : 'Skill'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-pink-300 font-black">R</span>
-              <span>{isAr ? 'رينبو' : 'Rainbow'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-amber-300 font-black">F</span>
-              <span>FIRE</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-yellow-200 font-black">B</span>
-              <span>{isAr ? 'الكرة' : 'Ball'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-black">N</span>
-              <span>{isAr ? 'هتاف' : 'Wave'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-sky-300 font-black">E</span>
-              <span>{isAr ? 'مراقبة/ضغط2' : 'MatchUp/2nd'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-black">1-4</span>
-              <span>{isAr ? 'تكتيك/تسلل' : 'Tactic/Trap'}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-black">Tab</span>
+            <div className="hidden sm:flex flex-col items-end gap-1.5 relative pointer-events-auto shrink-0">
+              {showKeysHint && (
+                <div
+                  className="flex flex-wrap justify-end items-center gap-1.5 max-w-[360px] p-2.5 rounded-lg border border-amber-300/30 text-[10px] font-bold text-slate-100 shadow-2xl"
+                  style={{ backgroundColor: 'rgba(11, 22, 38, 0.95)' }}
+                >
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-300 font-black">WASD</span>
+                  <span>{isAr ? 'تحرك' : 'Move'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-amber-300 font-black">Shift</span>
+                  <span>{isAr ? 'سرعة' : 'Sprint'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-black">J</span>
+                  <span>{isAr ? 'باص' : 'Pass'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-sky-200 font-black">U</span>
+                  <span>{isAr ? 'بينية' : 'Thru'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-rose-300 font-black">L</span>
+                  <span>{isAr ? 'تسديد' : 'Shoot'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-black">O</span>
+                  <span>{isAr ? 'بلتز' : 'Blitz'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-orange-300 font-black">P</span>
+                  <span>{isAr ? 'باور' : 'Power'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-amber-200 font-black">H</span>
+                  <span>{isAr ? 'لوب' : 'Lob'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-cyan-300 font-black">Z</span>
+                  <span>{isAr ? 'أرتو' : 'Curl'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-black">C</span>
+                  <span>{isAr ? 'أرضية' : 'Driven'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-lime-300 font-black">I</span>
+                  <span>{isAr ? 'عرضية' : 'Cross'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-sky-300 font-black">Q</span>
+                  <span>{isAr ? 'دابل تاتش' : 'Double Touch'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-fuchsia-300 font-black">K/R</span>
+                  <span>{isAr ? 'مهارة/رينبو' : 'Skill'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-sky-300 font-black">E</span>
+                  <span>{isAr ? 'مراقبة' : 'MatchUp'}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-amber-200 font-black">1-4</span>
+                  <span>{isAr ? 'تكتيك/تسلل' : 'Tactic'}</span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowKeysHint((v) => !v)}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-white/20 text-[10px] font-bold text-slate-100 hover:bg-white/10 cursor-pointer shadow-md"
+                style={{ backgroundColor: 'rgba(11, 22, 38, 0.85)' }}
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-amber-300" />
+                <span>{isAr ? 'مفاتيح' : 'Keys'}</span>
+              </button>
             </div>
           )}
         </div>
@@ -1880,6 +2171,45 @@ export function MatchHUD({
         </div>
       )}
 
+      {/* Projected Floating Player Name Labels (Active + Ball Carrier + Nearby Players) */}
+      {!isIntro && snap.playerLabels && snap.playerLabels.length > 0 && (
+        <div className="fixed inset-0 pointer-events-none z-[5] overflow-hidden" aria-hidden="true">
+          {snap.playerLabels.map((lbl) => (
+            <div
+              key={lbl.id}
+              className={`absolute left-0 top-0 -translate-x-1/2 -translate-y-full px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-extrabold leading-none whitespace-nowrap border shadow-md backdrop-blur-[2px] ${
+                lbl.isActive
+                  ? 'bg-sky-950/88 border-sky-300/90 text-sky-100'
+                  : lbl.isCarrier
+                  ? 'bg-amber-950/88 border-amber-300/90 text-amber-100'
+                  : lbl.team === 'home'
+                  ? 'bg-slate-950/76 border-cyan-400/45 text-slate-100'
+                  : 'bg-slate-950/76 border-rose-400/45 text-rose-100'
+              }`}
+              style={{
+                transform: `translate3d(${(lbl.screenX * 100).toFixed(2)}vw, ${(lbl.screenY * 100).toFixed(2)}vh, 0) translate(-50%, -100%) scale(${lbl.distanceScale})`,
+              }}
+            >
+              <span className="opacity-75 tabular-nums me-1">{lbl.shirtNumber}</span>
+              <span>{lbl.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Interactive Controls Layout Editor Modal */}
+      {controlsEditorOpen && (
+        <ControlsLayoutEditor
+          language={language}
+          initialLayout={controlsLayout}
+          onSave={(next) => {
+            setControlsLayout(next);
+            setControlsEditorOpen(false);
+          }}
+          onCancel={() => setControlsEditorOpen(false)}
+        />
+      )}
+
       {/* Dedicated Full-Screen Pause Hub (Stats / Team / Highlights Clips) */}
       {snap.paused && snap.phase !== 'FULLTIME' && (
         <PauseHub
@@ -1889,6 +2219,7 @@ export function MatchHUD({
           onResume={() => engine?.togglePause()}
           onRematch={onRematch}
           onExitToMenu={onExitToMenu}
+          onCustomizeControls={() => setControlsEditorOpen(true)}
         />
       )}
     </div>

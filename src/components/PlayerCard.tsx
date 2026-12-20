@@ -83,7 +83,7 @@ function AthletePortrait({
   const jersey = isGK ? '#eab308' : kitColor;
 
   return (
-    <svg viewBox="0 0 120 112" className="w-full h-full block drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" aria-hidden="true">
+    <svg viewBox="0 0 120 112" className="w-full h-full block" aria-hidden="true">
       {/* Subtle rim backlight behind shoulders */}
       <ellipse cx="60" cy="64" rx="44" ry="38" fill={accentColor} opacity={0.14} />
 
@@ -207,8 +207,11 @@ export function PlayerCard({
       />
       {/* Subtle geometric championship diagonal lines */}
       <div
-        className="pointer-events-none absolute -top-6 -end-6 w-20 h-20 rounded-full opacity-25 blur-xl"
-        style={{ backgroundColor: theme.badge }}
+        className="pointer-events-none absolute -top-6 -end-6 w-20 h-20 rounded-full"
+        style={{
+          background: `radial-gradient(circle, ${theme.badge} 0%, transparent 70%)`,
+          opacity: 0.25,
+        }}
       />
 
       {/* Top Rating & Portrait Row */}

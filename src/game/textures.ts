@@ -286,7 +286,12 @@ export function createPitchTextures(
   spec: PitchSpec,
   maxAnisotropy: number,
   weather: WeatherMode,
-): { map: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
+): {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  normalMap: THREE.DataTexture;
+} {
   const totalW = spec.length + spec.runoffX * 2;
   const totalH = spec.width + spec.runoffZ * 2;
   const cw = 2048;
@@ -312,16 +317,16 @@ export function createPitchTextures(
   const scaleX = cw / totalW;
   const scaleZ = ch / totalH;
 
-  // Outer runoff surround turf (slightly darker mowed surround)
+  // Outer runoff surround turf (deep manicured perimeter surround)
   ctx.fillStyle =
     weather === 'NIGHT' || weather === 'RAIN'
-      ? '#183620'
+      ? '#113821'
       : weather === 'SNOW'
-      ? '#6b857e'
-      : '#224c28';
+      ? '#647d77'
+      : '#16522b';
   ctx.fillRect(0, 0, cw, ch);
 
-  rctx.fillStyle = weather === 'RAIN' ? '#5e5e5e' : '#cfcfcf';
+  rctx.fillStyle = weather === 'RAIN' ? '#585858' : '#d6d6d6';
   rctx.fillRect(0, 0, cw, ch);
 
   bctx.fillStyle = '#808080';
@@ -329,11 +334,11 @@ export function createPitchTextures(
 
   // Subtle artificial track apron along very outer edge
   const trackInset = Math.round(scaleX * 1.4);
-  ctx.strokeStyle = weather === 'SNOW' ? '#cbd5e1' : weather === 'NIGHT' || weather === 'RAIN' ? '#1c2b36' : '#2d4152';
+  ctx.strokeStyle = weather === 'SNOW' ? '#cbd5e1' : weather === 'NIGHT' || weather === 'RAIN' ? '#101d2b' : '#172536';
   ctx.lineWidth = trackInset * 2;
   ctx.strokeRect(trackInset, trackInset, cw - trackInset * 2, ch - trackInset * 2);
 
-  // Playing area alternating mowed stripes
+  // Playing area alternating mowed stripes (deep, grounded stadium emerald tones — never pale mint)
   const pLeft = mToPxX(-spec.halfL);
   const pTop = mToPxZ(-spec.halfW);
   const pWidth = spec.length * scaleX;
@@ -343,46 +348,47 @@ export function createPitchTextures(
   const stripeW = pWidth / stripes;
   const darkGrass =
     weather === 'RAIN'
-      ? '#154724'
+      ? '#144c29'
       : weather === 'SNOW'
-      ? '#4b7362'
+      ? '#497364'
       : weather === 'NIGHT'
-      ? '#1d5629'
+      ? '#16592e'
       : weather === 'SUNSET'
-      ? '#2c612a'
-      : '#24662d';
+      ? '#1c6533'
+      : '#176732';
   const lightGrass =
     weather === 'RAIN'
-      ? '#226635'
+      ? '#1d6638'
       : weather === 'SNOW'
-      ? '#648d7c'
+      ? '#608c7c'
       : weather === 'NIGHT'
-      ? '#2f7a3c'
+      ? '#21753f'
       : weather === 'SUNSET'
-      ? '#408238'
-      : '#398842';
+      ? '#267d41'
+      : '#218242';
 
   for (let i = 0; i < stripes; i++) {
     ctx.fillStyle = i % 2 === 0 ? darkGrass : lightGrass;
     ctx.fillRect(pLeft + i * stripeW, pTop, stripeW + 1, pHeight);
 
-    // Subtle sheen gradient along stripe edge for realistic mowed turf contrast
+    // Subtle sheen gradient along stripe edge for realistic mowed grass nap direction
     const sGrad = ctx.createLinearGradient(pLeft + i * stripeW, pTop, pLeft + (i + 1) * stripeW, pTop);
-    sGrad.addColorStop(0, 'rgba(0,0,0,0.06)');
-    sGrad.addColorStop(0.5, i % 2 === 0 ? 'rgba(0,0,0,0)' : 'rgba(210,255,190,0.06)');
-    sGrad.addColorStop(1, 'rgba(0,0,0,0.06)');
+    sGrad.addColorStop(0, 'rgba(0,0,0,0.08)');
+    sGrad.addColorStop(0.5, i % 2 === 0 ? 'rgba(0,0,0,0)' : 'rgba(190,245,170,0.055)');
+    sGrad.addColorStop(1, 'rgba(0,0,0,0.08)');
     ctx.fillStyle = sGrad;
     ctx.fillRect(pLeft + i * stripeW, pTop, stripeW + 1, pHeight);
 
+    // Mowing nap alters micro-roughness slightly between dark/light passes
     rctx.fillStyle =
       weather === 'RAIN'
         ? i % 2 === 0
-          ? '#4a4a4a'
-          : '#303030'
+          ? '#525252'
+          : '#343434'
         : i % 2 === 0
-        ? '#dadada'
-        : '#a8a8a8';
-    ctx.fillRect(pLeft + i * stripeW, pTop, stripeW + 1, pHeight);
+        ? '#dedede'
+        : '#b4b4b4';
+    rctx.fillRect(pLeft + i * stripeW, pTop, stripeW + 1, pHeight);
   }
 
   // Light snow dusting patches on turf in SNOW mode
@@ -397,43 +403,43 @@ export function createPitchTextures(
     }
   }
 
-  // Subtle cross-mow checkerboard tint for authentic Champions-style broadcast turf
-  const rows = 8;
+  // Subtle cross-mow checkerboard tint for authentic championship broadcast turf
+  const rows = 10;
   const rowH = pHeight / rows;
   for (let r = 0; r < rows; r++) {
-    ctx.fillStyle = r % 2 === 0 ? 'rgba(255,255,255,0.038)' : 'rgba(0,0,0,0.042)';
+    ctx.fillStyle = r % 2 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.048)';
     ctx.fillRect(pLeft, pTop + r * rowH, pWidth, rowH);
   }
 
-  // High-definition organic directional grass blade strokes & rich bump texture
-  for (let i = 0; i < 42000; i++) {
+  // High-definition micro-blade weave & rich organic grass grain (builds crisp normal & bump detail)
+  for (let i = 0; i < 64000; i++) {
     const nx = Math.random() * cw;
     const ny = Math.random() * ch;
-    const bright = Math.random() > 0.46;
-    const warmTip = Math.random() > 0.82;
+    const bright = Math.random() > 0.45;
+    const warmTip = Math.random() > 0.84;
     ctx.fillStyle = warmTip
-      ? 'rgba(208, 245, 138, 0.068)'
+      ? 'rgba(182, 232, 118, 0.065)'
       : bright
-      ? 'rgba(145, 224, 118, 0.060)'
-      : 'rgba(6, 26, 11, 0.088)';
-    ctx.fillRect(nx, ny, 1.2 + Math.random() * 1.4, 2.8 + Math.random() * 3.8);
+      ? 'rgba(116, 204, 98, 0.058)'
+      : 'rgba(5, 24, 10, 0.095)';
+    ctx.fillRect(nx, ny, 1.0 + Math.random() * 1.4, 2.0 + Math.random() * 3.0);
 
-    if (i < 28000) {
+    if (i < 44000) {
       const bx = (nx / cw) * bumpCanvas.width;
       const by = (ny / ch) * bumpCanvas.height;
-      bctx.fillStyle = bright ? 'rgba(235,235,235,0.24)' : 'rgba(34,34,34,0.24)';
-      bctx.fillRect(bx, by, 1.8, 2.6);
+      bctx.fillStyle = bright ? 'rgba(232,232,232,0.28)' : 'rgba(28,28,28,0.28)';
+      bctx.fillRect(bx, by, 1.4, 2.2);
     }
   }
 
-  // Realistic mowed turf sheen flecks & subtle scuff marks inside goalmouths, spots & midfield
+  // Realistic mowed turf scuff/wear marks inside goalmouths, spots & center circle
   const drawWear = (cxm: number, czm: number, rxm: number, rzm: number, alpha: number) => {
     const gx = mToPxX(cxm);
     const gz = mToPxZ(czm);
     const grad = ctx.createRadialGradient(gx, gz, rxm * scaleX * 0.08, gx, gz, rxm * scaleX);
-    grad.addColorStop(0, `rgba(104, 86, 52, ${alpha})`);
-    grad.addColorStop(0.55, `rgba(88, 80, 46, ${alpha * 0.45})`);
-    grad.addColorStop(1, 'rgba(104, 86, 52, 0)');
+    grad.addColorStop(0, `rgba(92, 76, 46, ${alpha})`);
+    grad.addColorStop(0.55, `rgba(74, 70, 40, ${alpha * 0.46})`);
+    grad.addColorStop(1, 'rgba(92, 76, 46, 0)');
     ctx.save();
     ctx.translate(gx, gz);
     ctx.scale(1, rzm / rxm);
@@ -443,32 +449,23 @@ export function createPitchTextures(
     ctx.fill();
     ctx.restore();
   };
-  drawWear(-spec.halfL + 2.2, 0, 4.8, 6.0, 0.24);
-  drawWear(spec.halfL - 2.2, 0, 4.8, 6.0, 0.24);
+  drawWear(-spec.halfL + 2.2, 0, 4.8, 6.0, 0.25);
+  drawWear(spec.halfL - 2.2, 0, 4.8, 6.0, 0.25);
   drawWear(-spec.halfL + spec.penaltySpot, 0, 1.9, 1.9, 0.14);
   drawWear(spec.halfL - spec.penaltySpot, 0, 1.9, 1.9, 0.14);
-  drawWear(0, 0, 3.6, 3.6, 0.10);
+  drawWear(0, 0, 3.6, 3.6, 0.09);
 
-  // Subtle scattered natural turf blade scuff flecks near both penalty boxes
-  for (let i = 0; i < 950; i++) {
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const fx = mToPxX(side * (spec.halfL - Math.random() * spec.penAreaLength));
-    const fz = mToPxZ((Math.random() - 0.5) * spec.penAreaWidth * 0.85);
-    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(92, 74, 44, 0.12)' : 'rgba(20, 62, 26, 0.14)';
-    ctx.fillRect(fx, fz, 2 + Math.random() * 4, 1.2 + Math.random() * 1.8);
-  }
-
-  // Subtle ambient shadow vignette around outer touchline apron
+  // Subtle ambient vignette around outer touchline apron
   const edgeGrad = ctx.createRadialGradient(cw / 2, ch / 2, cw * 0.34, cw / 2, ch / 2, cw * 0.62);
   edgeGrad.addColorStop(0, 'rgba(0,0,0,0)');
-  edgeGrad.addColorStop(1, 'rgba(6,12,10,0.34)');
+  edgeGrad.addColorStop(1, 'rgba(5,12,9,0.38)');
   ctx.fillStyle = edgeGrad;
   ctx.fillRect(0, 0, cw, ch);
 
   // Crisp chalk-white FIFA pitch markings
   const lineWidth = Math.max(4, Math.round(scaleX * 0.15));
-  ctx.strokeStyle = 'rgba(246, 249, 252, 0.94)';
-  ctx.fillStyle = 'rgba(246, 249, 252, 0.94)';
+  ctx.strokeStyle = 'rgba(248, 250, 252, 0.96)';
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
   ctx.lineWidth = lineWidth;
   ctx.lineCap = 'square';
   ctx.lineJoin = 'miter';
@@ -547,6 +544,34 @@ export function createPitchTextures(
     ctx.stroke();
   }
 
+  // Build tangent-space normal map from micro-turf bump map using finite differences
+  const bw = bumpCanvas.width;
+  const bh = bumpCanvas.height;
+  const bumpData = bctx.getImageData(0, 0, bw, bh).data;
+  const normalBytes = new Uint8Array(bw * bh * 4);
+  const strength = 2.2;
+  for (let y = 0; y < bh; y++) {
+    const ym = Math.max(0, y - 1);
+    const yp = Math.min(bh - 1, y + 1);
+    for (let x = 0; x < bw; x++) {
+      const xm = Math.max(0, x - 1);
+      const xp = Math.min(bw - 1, x + 1);
+      const hL = bumpData[(y * bw + xm) * 4] / 255;
+      const hR = bumpData[(y * bw + xp) * 4] / 255;
+      const hU = bumpData[(ym * bw + x) * 4] / 255;
+      const hD = bumpData[(yp * bw + x) * 4] / 255;
+      const dx = (hL - hR) * strength;
+      const dy = (hU - hD) * strength;
+      const dz = 1.0;
+      const invL = 1 / Math.hypot(dx, dy, dz);
+      const idx = (y * bw + x) * 4;
+      normalBytes[idx] = Math.round((dx * invL * 0.5 + 0.5) * 255);
+      normalBytes[idx + 1] = Math.round((dy * invL * 0.5 + 0.5) * 255);
+      normalBytes[idx + 2] = Math.round((dz * invL * 0.5 + 0.5) * 255);
+      normalBytes[idx + 3] = 255;
+    }
+  }
+
   const map = new THREE.CanvasTexture(colorCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = maxAnisotropy;
@@ -557,7 +582,13 @@ export function createPitchTextures(
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   bumpMap.anisotropy = maxAnisotropy;
 
-  return { map, roughnessMap, bumpMap };
+  const normalMap = new THREE.DataTexture(normalBytes, bw, bh, THREE.RGBAFormat);
+  normalMap.needsUpdate = true;
+  normalMap.wrapS = THREE.ClampToEdgeWrapping;
+  normalMap.wrapT = THREE.ClampToEdgeWrapping;
+  normalMap.anisotropy = maxAnisotropy;
+
+  return { map, roughnessMap, bumpMap, normalMap };
 }
 
 /** Realistic stitched modern match football texture (high contrast so spin is crystal clear!) */

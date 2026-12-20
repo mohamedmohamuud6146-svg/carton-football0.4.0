@@ -1446,7 +1446,7 @@ async function startServer() {
         if (!padRoom || padRoom.hostWs.readyState !== WebSocket.OPEN) return;
         const member = pMeta.role === 'P1' ? padRoom.p1 : padRoom.p2;
         if (!member || member.ws !== ws) return;
-        if (!padCheckRateLimit(member, 100)) return;
+        if (!padCheckRateLimit(member, 240)) return;
         member.lastSeen = Date.now();
         padRoom.updatedAt = member.lastSeen;
         const raw = (msg.payload && typeof msg.payload === 'object' ? msg.payload : {}) as Record<string, unknown>;

@@ -71,8 +71,11 @@ export function useRemoteMobilePads({ engineRef, onPauseRequest }: UseRemoteMobi
     setError(null);
   }, [engineRef]);
 
+  const padCodeRef = useRef('');
+  padCodeRef.current = padCode;
+
   const startHosting = useCallback(() => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN && padCode) {
+    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING) && padCodeRef.current) {
       return;
     }
     stopHosting();
@@ -92,6 +95,7 @@ export function useRemoteMobilePads({ engineRef, onPauseRequest }: UseRemoteMobi
         return;
       }
       if (msg.type === 'pad:created' && typeof msg.code === 'string') {
+        padCodeRef.current = msg.code;
         setPadCode(msg.code);
         setHosting(true);
         return;
@@ -101,6 +105,24 @@ export function useRemoteMobilePads({ engineRef, onPauseRequest }: UseRemoteMobi
         const p2 = msg.p2 as RemotePadSlotStatus | null;
         setP1Status(p1 ?? null);
         setP2Status(p2 ?? null);
+        if (!p1) {
+          engineRef.current?.setVirtualInput({
+            moveX: 0,
+            moveZ: 0,
+            sprint: false,
+            passHeld: false,
+            shootHeld: false,
+            throughHeld: false,
+            crossHeld: false,
+            matchUpHeld: false,
+            pressHeld: false,
+            finesseShot: false,
+            blitzCurlHeld: false,
+            chipHeld: false,
+            drivenHeld: false,
+            stunningHeld: false,
+          });
+        }
         if (!p2) {
           engineRef.current?.setExternalP2Input?.(null);
         }
@@ -202,12 +224,13 @@ export function useRemoteMobilePads({ engineRef, onPauseRequest }: UseRemoteMobi
     };
 
     ws.onclose = () => {
+      padCodeRef.current = '';
       setHosting(false);
       setP1Status(null);
       setP2Status(null);
       engineRef.current?.setExternalP2Input?.(null);
     };
-  }, [engineRef, padCode, stopHosting]);
+  }, [engineRef, stopHosting]);
 
   useEffect(() => {
     return () => {

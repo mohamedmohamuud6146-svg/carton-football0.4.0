@@ -6,6 +6,7 @@ import {
   Play,
   RotateCcw,
   ShieldAlert,
+  Sliders,
   Trophy,
   Users,
   X,
@@ -20,6 +21,7 @@ interface PauseHubProps {
   onResume: () => void;
   onRematch: () => void;
   onExitToMenu: () => void;
+  onCustomizeControls?: () => void;
 }
 
 type PauseTab = 'STATS' | 'TEAM' | 'CLIPS';
@@ -106,7 +108,7 @@ function ClipPitchPreview({ clip, snap }: { clip: MatchHighlight; snap: MatchSna
   );
 }
 
-export function PauseHub({ snap, isAr, engine, onResume, onRematch, onExitToMenu }: PauseHubProps) {
+export function PauseHub({ snap, isAr, engine, onResume, onRematch, onExitToMenu, onCustomizeControls }: PauseHubProps) {
   const [tab, setTab] = useState<PauseTab>('STATS');
   const [selectedSubSlot, setSelectedSubSlot] = useState<number | null>(null);
   const [subFeedback, setSubFeedback] = useState('');
@@ -171,6 +173,26 @@ export function PauseHub({ snap, isAr, engine, onResume, onRematch, onExitToMenu
           </div>
 
           <div className="flex items-center gap-2">
+            {snap.replayAvailable && engine && (
+              <button
+                type="button"
+                onClick={() => engine.startInstantReplay()}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300/55 bg-amber-950/60 hover:bg-amber-900/70 text-amber-200 font-extrabold text-xs cursor-pointer whitespace-nowrap"
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>{isAr ? 'إعادة اللقطة' : 'Replay'}</span>
+              </button>
+            )}
+            {onCustomizeControls && (
+              <button
+                type="button"
+                onClick={onCustomizeControls}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-300/55 bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-200 font-extrabold text-xs cursor-pointer whitespace-nowrap"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>{isAr ? 'تخصيص الأزرار' : 'Controls'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onResume}
@@ -366,6 +388,139 @@ export function PauseHub({ snap, isAr, engine, onResume, onRematch, onExitToMenu
                   {subFeedback}
                 </div>
               )}
+
+              {/* Real Tactical Instructions Panel */}
+              <div className="p-3 rounded-xl bg-[#071036] border border-blue-400/25 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-xs font-extrabold text-amber-300">
+                  <span>{isAr ? 'التكتيكات الحقيقية للفريق' : 'Team Tactical Instructions'}</span>
+                  <span className="text-[11px] text-cyan-300 font-bold">
+                    {isAr ? `الخط: ${snap.tacticLineHeight ?? 52}% · العرض: ${snap.tacticWidth ?? 56}%` : `Line: ${snap.tacticLineHeight ?? 52}% · Width: ${snap.tacticWidth ?? 56}%`}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-blue-200 font-bold">{isAr ? 'ارتفاع خط الدفاع' : 'Defensive Line Height'}</span>
+                    <input
+                      type="range"
+                      min={20}
+                      max={85}
+                      value={snap.tacticLineHeight ?? 52}
+                      onChange={(e) => {
+                        engine?.setCustomTactics({ defensiveLineHeight: Number(e.target.value) });
+                        setLiveTick((v) => v + 1);
+                      }}
+                      className="accent-cyan-400 cursor-pointer"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-blue-200 font-bold">{isAr ? 'عرض الفريق' : 'Team Width'}</span>
+                    <input
+                      type="range"
+                      min={30}
+                      max={85}
+                      value={snap.tacticWidth ?? 56}
+                      onChange={(e) => {
+                        engine?.setCustomTactics({ teamWidth: Number(e.target.value) });
+                        setLiveTick((v) => v + 1);
+                      }}
+                      className="accent-amber-400 cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-blue-200 font-bold">{isAr ? 'أسلوب الضغط' : 'Pressing Mode'}</span>
+                    <div className="grid grid-cols-2 gap-1">
+                      {(
+                        [
+                          { id: 'DROP_BACK', ar: 'تراجع', en: 'Drop Back' },
+                          { id: 'BALANCED', ar: 'متزن', en: 'Balanced' },
+                          { id: 'PRESS_HEAVY_TOUCH', ar: 'عند الخطأ', en: 'Heavy Touch' },
+                          { id: 'CONSTANT_PRESS', ar: 'ضغط مستمر', en: 'Constant' },
+                        ] as const
+                      ).map((pm) => (
+                        <button
+                          key={pm.id}
+                          type="button"
+                          onClick={() => {
+                            engine?.setCustomTactics({ pressingMode: pm.id });
+                            setLiveTick((v) => v + 1);
+                          }}
+                          className={`px-2 py-1 rounded-lg font-bold border cursor-pointer ${
+                            (snap.tacticPressing ?? 'BALANCED') === pm.id
+                              ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
+                              : 'bg-[#0b1748] border-white/10 text-blue-200/80'
+                          }`}
+                        >
+                          {isAr ? pm.ar : pm.en}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <span className="text-blue-200 font-bold">{isAr ? 'بناء اللعب' : 'Build-Up Play'}</span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          { id: 'POSSESSION', ar: 'استحواذ', en: 'Possession' },
+                          { id: 'BALANCED', ar: 'متزن', en: 'Balanced' },
+                          { id: 'LONG_DIRECT', ar: 'كرات طولية', en: 'Direct' },
+                        ] as const
+                      ).map((bu) => (
+                        <button
+                          key={bu.id}
+                          type="button"
+                          onClick={() => {
+                            engine?.setCustomTactics({ buildUp: bu.id });
+                            setLiveTick((v) => v + 1);
+                          }}
+                          className={`px-2 py-1 rounded-lg font-bold border cursor-pointer ${
+                            (snap.tacticBuildUp ?? 'BALANCED') === bu.id
+                              ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                              : 'bg-[#0b1748] border-white/10 text-blue-200/80'
+                          }`}
+                        >
+                          {isAr ? bu.ar : bu.en}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 mt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          engine?.setCustomTactics({ fullbackJoinAttack: !(snap.tacticFullbackJoin ?? true) });
+                          setLiveTick((v) => v + 1);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg font-bold border cursor-pointer ${
+                          (snap.tacticFullbackJoin ?? true)
+                            ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                            : 'bg-[#0b1748] border-white/10 text-blue-200/70'
+                        }`}
+                      >
+                        {isAr ? 'انطلاق الأظهرة' : 'Fullback Overlap'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          engine?.setCustomTactics({ cdmDropBetweenCBs: !(snap.tacticCdmDrop ?? false) });
+                          setLiveTick((v) => v + 1);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg font-bold border cursor-pointer ${
+                          snap.tacticCdmDrop
+                            ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                            : 'bg-[#0b1748] border-white/10 text-blue-200/70'
+                        }`}
+                      >
+                        {isAr ? 'سقوط المحور' : 'CDM Drop Back'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">

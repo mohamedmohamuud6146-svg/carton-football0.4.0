@@ -233,9 +233,11 @@ export function SettingsModal({
           {row(
             isAr ? 'زاوية الكاميرا' : 'Broadcast Camera',
             <>
-              {(['FIRST_PERSON', 'BROADCAST', 'WIDE', 'DYNAMIC', 'CLOSE', 'TACTICAL'] as CameraPreset[]).map((c) =>
-                segBtn(settings.camera === c, c === 'FIRST_PERSON' ? (isAr ? 'منظور أول FPV' : 'FPV') : c, () =>
-                  onUpdate({ camera: c }),
+              {(['FIRST_PERSON', 'BROADCAST', 'PES_WIDE', 'DYNAMIC', 'WIDE', 'CLOSE', 'TACTICAL', 'END_TO_END', 'STADIUM_HIGH', 'GOAL_NET'] as CameraPreset[]).map((c) =>
+                segBtn(
+                  settings.camera === c,
+                  c === 'FIRST_PERSON' ? (isAr ? 'منظور أول FPV' : 'FPV') : c.replace(/_/g, ' '),
+                  () => onUpdate({ camera: c }),
                 ),
               )}
             </>,

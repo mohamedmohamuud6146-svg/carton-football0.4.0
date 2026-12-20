@@ -48,6 +48,13 @@ export type CommentaryEvent =
   | 'THROW_IN'
   | 'FOUL'
   | 'YELLOW_CARD'
+  | 'RED_CARD'
+  | 'SUBSTITUTION'
+  | 'TACTICAL_CHANGE'
+  | 'FREE_KICK'
+  | 'ONE_ON_ONE'
+  | 'MISSED_CHANCE'
+  | 'DANGEROUS_ATTACK'
   | 'PENALTY'
   | 'CORNER'
   | 'AI_DANGER'
@@ -66,29 +73,37 @@ const AR_LINES: Record<CommentaryEvent, string[]> = {
     'تمريرة سريعة ومتقنة، الكرة تمشي كالسحر!',
     'يا عيني على اللمسة الواحدة والسرعة في التحضير!',
     'نقلة ذكية تفتح المساحات في وسط الميدان!',
+    'يا سلااام على سلاسة التمرير، كأن الكرة تعرف الطريق!',
+    'بالملّيمتر! تمريرة تُدرَّس في معاهد كرة القدم!',
   ],
   LONG_PASS: [
     'كرة طويلة عابرة للقارات خلف خط الدفاع!!',
     'يا الله على الرؤية! باص طويل ولا أروع نحو المساحة!',
     'إرسال طويل دقيق، والانطلاقة مستمرة على الطرف!',
+    'كورة بالمقاس من ستين متر!! عين صقر فوق العشب!!',
   ],
   TIKI_TAKA: [
     'يا سلااام على التيكي تاكا!! سلسلة تمريرات تدوّخ الخصم!!',
     'سمفونية كروية خالصة!! الكرة لا تلمس الأرض من سرعتها!!',
     'خمس لمسات متتالية ولا أحد يلمس الكرة غيرهم!!',
+    'يا له من عزف جماعي!! موزارت وبيتهوفن في وسط الميدان!!',
   ],
   ATTACK_RUN: [
     'انطلاقة صاروخية!! المساحات مفتوحة والهجمة تتصاعد!',
     'يا ساتر على السرعة! يضرب خط الدفاع من العمق!',
+    'الله الله الله! يطير على الرواق كالريح العاتية!!',
   ],
   COUNTER_ATTACK: [
     'مرتدة خاطفة بسرعة البرق!! الدفاع في خبر كان!!',
     'انفجار هجومي من لا شيء!! هجمة مرتدة تدرس!!',
+    'يا لطيف يا لطيف! عاصفة مرتدة لا ترحم ولا تنتظر!!',
   ],
   SKILL_MOVE: [
     'أوووه! مهارة خيالية يمر بها من المدافع بكل أناقة!',
     'يا فنان يا فنان! مراوغة تدرس في أكاديميات كرة القدم!',
     'يا سلام على الرشاقة والخدعة السريعة!',
+    'يا عيني يا عيني! الكرة تغني تحت قدميه!!',
+    'موسيقى يا ولدي! يرقص بالكرة وسط الغابة الدفاعية!!',
   ],
   ANKLE_BREAKER: [
     'يا ساتر يا رجل!! كسر كاحل المدافع وأرسله خارج اللقطة!!',
@@ -127,29 +142,42 @@ const AR_LINES: Record<CommentaryEvent, string[]> = {
     'في الشبااااك!! يا ربااااه ما هذا الجمال وما هذه الروعة!!',
     'ولّعت الدنيا!! هدف عالمي يحفر في الذاكرة!!',
     'يا نهار أبيض!! المرمى ينفجر والجمهور في قمة الجنون!!',
+    'لا لا لا لا! مستحيل! مستحيل! مستحيل! كرة في الشباك يا سيدي المعلّم!!',
+    'عالمية يا ولدي! الشباك تبكي وتضحك في نفس اللحظة! الله الله الله!!',
+    'يا تاريخ يا تاريخ! اكتبوا هذا الهدف بماء الذهب! الكرة تعانق المقص!!',
+    'با با با با با! أي إبداع وأي جنون هذا؟! الملعب كلّه وقف على قدميه!!',
+    'يا سيدي يا سيدي! هي ذي كرة القدم اللي نحبوها ونعشقوها! هدف أسطوري!!',
+    'ضربة معلم! الشباك تهتز والليلة ليلة الفرح والانتصار الكبير!!',
   ],
   GOAL_AWAY: [
     'جوووول للخصم! يا ساتر على المرتدة القاتلة، الشباك تهتز!',
     'هدف مباغت للخصم! لا بد من الرد السريع الآن!',
+    'آه يا حسرة! غلطة صغيرة كلفت الكثير! الكرة في الشباك!',
   ],
   HAT_TRICK: [
     'هاااتريك!! هاااتريك تاريخي!! ثلاثة أهداف والملعب يصفق واقفاً!!',
     'يا رجل هذا وحش غير طبيعي!! ثلاثية لا تُصدَّق!!',
+    'ارفعوا القبعة! الهاتريك صار في الجيب والأسطورة تكتب التاريخ!!',
   ],
   COMEBACK: [
     'يا للعودة الخرافية!! لا يستسلمون أبداً، ريمونتادا نارية!!',
+    'لا مستحيل في كرة القدم! قلبوا الطاولة وسط دهشة العالم!!',
   ],
   BIG_SAVE: [
     'يا الله يا الله!! تصدّي خيالي من الحارس! طار لها مثل الصقر!!',
     'قفاز من ذهب!! أنقذ فريقه من هدف محقق مئة بالمئة!',
     'تمركز عالمي من الحارس! أبعد الصاروخ بكل ثبات وبراعة!!',
+    'لا لا لا! حارس من كوكب آخر! قال لها: مش عندي النهاردة!!',
+    'الله عليك يا عملاق! أخرجها من فم الأسد وأبقى الفريق في المباراة!!',
   ],
   SUPER_SAVE: [
     'مستحيل!! مستحيل!! تصدّي القرن يخرجها بأطراف الأصابع!!',
+    'يا ربااااه! تصدّي يساوي هدفين! القفاز الذهبي في أبهى صورة!!',
   ],
   POST_HIT: [
     'لااااا في القائم!! العارضة تمنعنا من هدف تاريخي!!',
     'يا حرااام! صوت القائم يرن في أرجاء الملعب!',
+    'الخشب يتحدث اليوم! سانتيمترات فقط فصلتنا عن الجنون الكروي!!',
   ],
   WOODWORK_TWICE: [
     'مش معقووول!! الحظ يعاند بشدة، القائم يرفض الكرة مرة أخرى!!',
@@ -157,6 +185,34 @@ const AR_LINES: Record<CommentaryEvent, string[]> = {
   ACROBATIC: [
     'يا مجنون يا فنان!! مقصية بهلوانية خيالية في الهواء!!',
     'إنهاء أكروباتي مذهل لا يفعله إلا الأساطير!',
+  ],
+  RED_CARD: [
+    'بطاقة حمراء مباشرة!! طرد قاسٍ يغيّر مجريات المباراة بالكامل!!',
+    'لا رحمة من الحكم! كارت أحمر وخروج من الملعب فوراً!',
+  ],
+  SUBSTITUTION: [
+    'تبديل تكتيكي من المدرب لتنشيط الخطوط وضخ دماء جديدة!',
+    'تغيير جديد على أرضية الميدان بحثاً عن الحسم!',
+  ],
+  TACTICAL_CHANGE: [
+    'المدرب يغيّر الخطة التكتيكية الآن! هل نشهد ردة فعل فورية؟',
+    'تعديل تكتيكي واضح في التمركز وأسلوب اللعب!',
+  ],
+  FREE_KICK: [
+    'ركلة حرة خطيرة في موقع مثالي للتسديد المقوّس!',
+    'الحائط البشري يصطف والأنفاس محبوسة قبل تنفيذ الركلة الحرة!',
+  ],
+  ONE_ON_ONE: [
+    'انفراد صريح وجهاً لوجه مع الحارس!! فرصة ذهبية لا تضيع!!',
+    'يا ساتر!! واحداً على واحد أمام المرمى!!',
+  ],
+  MISSED_CHANCE: [
+    'يا حراااام!! فرصة لا تصدّق ضاعت بغرابة شديدة!',
+    'أهدر هدفاً محققاً! الجمهور يمسك برأسه في المدرجات!',
+  ],
+  DANGEROUS_ATTACK: [
+    'هجمة خطيرة جداً تتصاعد الآن داخل مناطق الخصم!',
+    'تحرك هجومي منظم والمساحات تنفتح أمام المهاجمين!',
   ],
   BICYCLE_KICK: [
     'يا ربااااه!! مقصية خلفية من عالم آخر!! هدف الموسم!!',
@@ -300,6 +356,25 @@ const EN_LINES: Record<CommentaryEvent, string[]> = {
   POST_HIT: ['OFF THE WOODWORK!! So close to a stunner!'],
   WOODWORK_TWICE: ['The post denies them AGAIN! Unbelievable luck!'],
   ACROBATIC: ['OH MY WORD! Acrobatic bicycle kick!'],
+  RED_CARD: [
+    'RED CARD! Straight dismissal — that changes the entire match!',
+    'Sent off! The referee reaches straight for the red card!',
+  ],
+  SUBSTITUTION: ['Tactical substitution — fresh legs enter the pitch!'],
+  TACTICAL_CHANGE: ['The manager adjusts the tactics — let us see how the shape responds!'],
+  FREE_KICK: [
+    'Dangerous free kick right in prime curling range!',
+    'The wall lines up as anticipation builds around the box!',
+  ],
+  ONE_ON_ONE: [
+    'Clean through one-on-one with the keeper! Golden chance!',
+    'Face to face with the goalkeeper — massive moment!',
+  ],
+  MISSED_CHANCE: [
+    'Oh, what a miss! Incredible chance goes begging!',
+    'Wide of the target — the crowd cannot believe it!',
+  ],
+  DANGEROUS_ATTACK: ['Dangerous build-up opening space inside the final third!'],
   BICYCLE_KICK: [
     'OH MY GOD!! SENSATIONAL BICYCLE KICK!!',
     'OVERHEAD SCISSOR KICK!! STRAIGHT INTO THE HIGHLIGHT REEL!!',
@@ -349,6 +424,8 @@ const HIGH_PRIORITY_EVENTS = new Set<CommentaryEvent>([
   'HAT_TRICK',
   'COMEBACK',
   'PENALTY',
+  'RED_CARD',
+  'ONE_ON_ONE',
   'POST_HIT',
   'WOODWORK_TWICE',
   'BIG_SAVE',
@@ -455,6 +532,14 @@ function scoreMaleVoice(voice: SpeechSynthesisVoice, lang: 'ar' | 'en'): number 
   return score;
 }
 
+export interface CommentaryMatchContext {
+  homeScore: number;
+  awayScore: number;
+  matchMinute: number;
+  possessionTeam?: 'home' | 'away' | null;
+  attackDanger?: number; // 0..1
+}
+
 export class ArabicCommentator {
   private enabled = true;
   private language: 'ar' | 'en' = 'ar';
@@ -462,6 +547,17 @@ export class ArabicCommentator {
   private currentText = '';
   private cachedVoice: SpeechSynthesisVoice | null = null;
   private usingMaleMatchedVoice = false;
+  private recentIndexByEvent = new Map<CommentaryEvent, number[]>();
+  private lastEventTime = new Map<CommentaryEvent, number>();
+  private matchContext: CommentaryMatchContext = { homeScore: 0, awayScore: 0, matchMinute: 0 };
+
+  public setMatchContext(ctx: CommentaryMatchContext): void {
+    this.matchContext = ctx;
+  }
+
+  public getMatchContext(): CommentaryMatchContext {
+    return this.matchContext;
+  }
 
   constructor() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -521,18 +617,33 @@ export class ArabicCommentator {
 
   public say(event: CommentaryEvent, extraName?: string): string {
     const bank = this.language === 'ar' ? AR_LINES[event] : EN_LINES[event];
-    const base = bank[Math.floor(Math.random() * bank.length)];
-    const line = extraName ? `${base} — ${extraName}` : base;
+    // Anti-repetition ring buffer: avoid picking the same line consecutively when alternatives exist
+    const recent = this.recentIndexByEvent.get(event) ?? [];
+    const available = bank.map((_, i) => i).filter((i) => !recent.includes(i));
+    const pool = available.length > 0 ? available : bank.map((_, i) => i);
+    const chosenIdx = pool[Math.floor(Math.random() * pool.length)];
+    const updatedRecent = [...recent, chosenIdx].slice(-Math.max(1, Math.min(2, bank.length - 1)));
+    this.recentIndexByEvent.set(event, updatedRecent);
+
+    const base = bank[chosenIdx] ?? bank[0];
+    const scoreSuffix =
+      event === 'GOAL_HOME' || event === 'GOAL_AWAY'
+        ? ` (${this.matchContext.homeScore}-${this.matchContext.awayScore})`
+        : '';
+    const line = extraName ? `${base} — ${extraName}${scoreSuffix}` : `${base}${scoreSuffix}`;
 
     const tuning = getActivePatchTuning();
-    const now = performance.now();
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const isPriority = HIGH_PRIORITY_EVENTS.has(event);
     const minGap = isPriority ? 120 : Math.max(1050, tuning.minGapMs);
+    const prevEventAt = this.lastEventTime.get(event) ?? 0;
+    const perEventCooldown = isPriority ? 900 : 3800;
 
-    if (!isPriority && now - this.lastSpokenAt < minGap) {
+    if (!isPriority && (now - this.lastSpokenAt < minGap || now - prevEventAt < perEventCooldown)) {
       return this.currentText;
     }
 
+    this.lastEventTime.set(event, now);
     this.currentText = line;
     if (!this.enabled) return line;
     this.lastSpokenAt = now;

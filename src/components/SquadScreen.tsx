@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   ArrowLeftRight,
   ArrowUpCircle,
@@ -24,6 +25,20 @@ import {
 import { computeTeamChemistry, getPesDetailedStats } from '../utils/chemistry';
 import { trainPlayer } from '../utils/storage';
 import pitchTacticsBg from '../assets/images/efootball_pitch_tactics_1797683396693.jpg';
+
+const SUPER_DREAM_TEAM_IDS = [
+  'p_gk_legend', // Lev Yashin (94)
+  'p_lb_legend', // Roberto Carlos (93)
+  'p_cb_legend', // Paolo Maldini (94)
+  'p_cb_1',      // Virgil van Dijk (89)
+  'p_rb_1',      // Achraf Hakimi (87)
+  'p_cdm_epic',  // N'Golo Kanté (89)
+  'p_cm_epic',   // Zinedine Zidane (94)
+  'p_cm_1',      // Kevin De Bruyne (90)
+  'p_lw_1',      // Kylian Mbappé (91)
+  'p_st_icon',   // Pelé (97)
+  'p_rw_legend', // Ronaldinho (95)
+];
 
 interface SquadScreenProps {
   save: SaveData;
@@ -164,6 +179,11 @@ export function SquadScreen({ save, onSaveChange, onUpdateSettings, onBack }: Sq
   const [selectedSlot, setSelectedSlot] = useState<number>(0);
   const [showSubsDrawer, setShowSubsDrawer] = useState<boolean>(false);
   const [showInspector, setShowInspector] = useState<boolean>(false);
+  const [showDreamModal, setShowDreamModal] = useState<boolean>(false);
+  const [dreamMentality, setDreamMentality] = useState<string>('TOTAL_PRESSING');
+  const [dreamPressing, setDreamPressing] = useState<string>('HIGH');
+  const [dreamDefLine, setDreamDefLine] = useState<string>('HIGH');
+  const [dreamWidth, setDreamWidth] = useState<string>('WIDE');
   const [message, setMessage] = useState<string>('');
   const [draggingReserveId, setDraggingReserveId] = useState<string | null>(null);
   const [hoverSlotIdx, setHoverSlotIdx] = useState<number | null>(null);
@@ -316,22 +336,58 @@ export function SquadScreen({ save, onSaveChange, onUpdateSettings, onBack }: Sq
           </div>
         </div>
 
-        {/* Formation Switcher (11v11) */}
-        <div className="flex items-center p-0.5 bg-[#020718] border border-white/15 rounded-lg">
-          {(['4-3-3', '4-4-2', '3-5-2'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => onUpdateSettings({ formation11: f })}
-              className={`px-2 sm:px-2.5 py-1 text-[11px] font-extrabold rounded-md cursor-pointer whitespace-nowrap ${
-                save.settings.formation11 === f
-                  ? 'bg-cyan-400 text-[#040c24]'
-                  : 'text-blue-200 hover:text-white'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
+        {/* Formation Switcher & Super Dream Team Tab */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center p-0.5 bg-[#020718] border border-white/15 rounded-lg">
+            {(['4-3-3', '4-4-2', '3-5-2'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => onUpdateSettings({ formation11: f })}
+                className={`px-2 sm:px-2.5 py-1 text-[11px] font-extrabold rounded-md cursor-pointer whitespace-nowrap ${
+                  save.settings.formation11 === f
+                    ? 'bg-cyan-400 text-[#040c24]'
+                    : 'text-blue-200 hover:text-white'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const nextOwned = Array.from(new Set([...save.ownedPlayerIds, ...SUPER_DREAM_TEAM_IDS]));
+              const nextLevels = { ...save.playerLevels };
+              SUPER_DREAM_TEAM_IDS.forEach((id) => {
+                if (!nextLevels[id]) nextLevels[id] = 9;
+              });
+              const nextSave: SaveData = {
+                ...save,
+                ownedPlayerIds: nextOwned,
+                playerLevels: nextLevels,
+                lineup11Ids: [...SUPER_DREAM_TEAM_IDS],
+              };
+              onSaveChange(nextSave);
+              setShowDreamModal(true);
+              setMessage(
+                isAr
+                  ? '⭐ تم تفعيل فريق الأحلام الخارق وفتح مركز التكتيك والتناغم!'
+                  : '⭐ Super Dream Team activated & Tactics Hub opened!',
+              );
+            }}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-extrabold text-[11px] cursor-pointer shadow-lg transition-all ${
+              SUPER_DREAM_TEAM_IDS.every((id) => save.lineup11Ids.includes(id))
+                ? 'bg-amber-400 border-amber-200 text-[#040c24]'
+                : 'bg-gradient-to-r from-amber-500/30 to-yellow-500/20 border-amber-400/60 text-amber-200 hover:from-amber-500/40 hover:to-yellow-500/30'
+            }`}
+            title={isAr ? 'تثبيت فريق الأحلام الخارق (أعلى أساطير اللعبة)' : 'Lock Super Dream Team (Elite Legends)'}
+          >
+            <span className="text-amber-300">⭐</span>
+            <span className="hidden md:inline whitespace-nowrap">{isAr ? 'فريق الأحلام الخارق' : 'Super Dream Team'}</span>
+            <span className="md:hidden whitespace-nowrap">{isAr ? 'الأحلام' : 'Dream'}</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -743,6 +799,188 @@ export function SquadScreen({ save, onSaveChange, onUpdateSettings, onBack }: Sq
             <span className="mt-1 px-1.5 py-0.5 rounded bg-emerald-400 text-[#041028] text-[9px] font-black whitespace-nowrap">
               {isAr ? draggingPlayer.nameAr : draggingPlayer.name}
             </span>
+          </div>
+        )}
+
+        {/* Super Dream Team & Advanced Tactics Hub Modal */}
+        {showDreamModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
+            <div className="w-full max-w-2xl bg-[#06102e] border-2 border-amber-400/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-amber-950/80 via-[#0a1842] to-amber-950/80 border-b border-amber-400/30">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl">⭐</span>
+                  <div>
+                    <h2 className="text-lg font-black text-amber-300">
+                      {isAr ? 'مركز فريق الأحلام الخارق والتكتيكات المتقدمة' : 'Super Dream Team & Advanced Tactics Hub'}
+                    </h2>
+                    <p className="text-xs text-blue-200">
+                      {isAr ? 'إدارة التشكيلة المثالية، محرر التخطيط المتقدم، ومؤشرات التناغم' : 'Manage your ultimate lineup, advanced tactical editor & chemistry boost meters'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDreamModal(false)}
+                  className="p-2 rounded-xl border border-white/20 hover:bg-white/10 text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 overflow-y-auto pitch-scroll flex flex-col gap-6">
+                {/* Advanced Formation Editor Options */}
+                <div className="flex flex-col gap-3">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                    <SlidersHorizontal className="w-4 h-4" />
+                    <span>{isAr ? 'محرر التكتيك والخطط المتقدم' : 'Advanced Formation Editor & Tactics'}</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    {/* Mentality */}
+                    <div className="p-3 rounded-xl bg-[#040c24] border border-white/15 flex flex-col gap-1.5">
+                      <label className="font-bold text-blue-200">{isAr ? 'عقلية الفريق (Mentality)' : 'Team Mentality'}</label>
+                      <select
+                        value={dreamMentality}
+                        onChange={(e) => setDreamMentality(e.target.value)}
+                        className="bg-[#091847] border border-cyan-400/40 rounded-lg px-3 py-2 text-white font-bold focus:outline-none"
+                      >
+                        <option value="TOTAL_PRESSING">{isAr ? 'ضغط هجومي شامل (Gegenpress)' : 'Total Pressing (Gegenpress)'}</option>
+                        <option value="POSSESSION">{isAr ? 'استحواذ وتمرير قصير (Tiki-Taka)' : 'Possession & Tiki-Taka'}</option>
+                        <option value="COUNTER_ATTACK">{isAr ? 'مرتدات صاعقة (Lightning Counter)' : 'Lightning Counter Attack'}</option>
+                      </select>
+                    </div>
+
+                    {/* Pressing Intensity */}
+                    <div className="p-3 rounded-xl bg-[#040c24] border border-white/15 flex flex-col gap-1.5">
+                      <label className="font-bold text-blue-200">{isAr ? 'شدة الضغط (Pressing Intensity)' : 'Pressing Intensity'}</label>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(['LOW', 'BALANCED', 'HIGH'] as const).map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => setDreamPressing(p)}
+                            className={`py-1.5 rounded-lg text-xs font-black cursor-pointer ${
+                              dreamPressing === p ? 'bg-cyan-400 text-[#040c24]' : 'bg-[#091847] text-blue-200 hover:text-white'
+                            }`}
+                          >
+                            {p === 'LOW' ? (isAr ? 'منخفض' : 'Low') : p === 'BALANCED' ? (isAr ? 'متوازن' : 'Balanced') : (isAr ? 'عالي جداً' : 'Ultra High')}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Defensive Line Height */}
+                    <div className="p-3 rounded-xl bg-[#040c24] border border-white/15 flex flex-col gap-1.5">
+                      <label className="font-bold text-blue-200">{isAr ? 'ارتفاع خط الدفاع (Defensive Line)' : 'Defensive Line Height'}</label>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(['DEEP', 'BALANCED', 'HIGH'] as const).map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setDreamDefLine(d)}
+                            className={`py-1.5 rounded-lg text-xs font-black cursor-pointer ${
+                              dreamDefLine === d ? 'bg-cyan-400 text-[#040c24]' : 'bg-[#091847] text-blue-200 hover:text-white'
+                            }`}
+                          >
+                            {d === 'DEEP' ? (isAr ? 'متراجع' : 'Deep') : d === 'BALANCED' ? (isAr ? 'متوازن' : 'Balanced') : (isAr ? 'متقدم ومصيدة التسلل' : 'High / Offside')}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Attack Width */}
+                    <div className="p-3 rounded-xl bg-[#040c24] border border-white/15 flex flex-col gap-1.5">
+                      <label className="font-bold text-blue-200">{isAr ? 'عرض الهجوم (Attack Width)' : 'Attack Width'}</label>
+                      <div className="grid grid-cols-2 gap-1">
+                        {(['NARROW', 'WIDE'] as const).map((w) => (
+                          <button
+                            key={w}
+                            type="button"
+                            onClick={() => setDreamWidth(w)}
+                            className={`py-1.5 rounded-lg text-xs font-black cursor-pointer ${
+                              dreamWidth === w ? 'bg-cyan-400 text-[#040c24]' : 'bg-[#091847] text-blue-200 hover:text-white'
+                            }`}
+                          >
+                            {w === 'NARROW' ? (isAr ? 'عميق من العمق' : 'Narrow & Direct') : (isAr ? 'أجنحة عريضة' : 'Wide Wing Play')}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Player Chemistry Boost Meters */}
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                      <Activity className="w-4 h-4" />
+                      <span>{isAr ? 'مؤشرات تناغم وتطوير لاعبي فريق الأحلام (Chemistry Boost)' : 'Dream Squad Chemistry & OVR Boost Meters'}</span>
+                    </h3>
+                    <span className="text-xs font-black text-amber-300 tabular-nums">
+                      {isAr ? `التناغم الكلي: ${chemReport.score}/100 (+${chemReport.ovrBonus} OVR)` : `Total Chemistry: ${chemReport.score}/100 (+${chemReport.ovrBonus} OVR)`}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto no-scrollbar">
+                    {activePlayers.map((pl, idx) => {
+                      const chemVal = chemReport.playerChemistry[idx] ?? 99;
+                      return (
+                        <div key={pl.id} className="p-2.5 rounded-xl bg-[#040c24] border border-white/10 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-xs font-black text-amber-300 shrink-0 tabular-nums">
+                              {pl.number}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-extrabold text-white truncate">{isAr ? pl.nameAr : pl.name}</div>
+                              <div className="text-[10px] text-cyan-300 font-bold tabular-nums">
+                                {pl.position} · OVR {pl.ovr} (LV.9 MAX)
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end shrink-0 w-24">
+                            <div className="text-[10px] font-extrabold text-emerald-300 tabular-nums">
+                              {chemVal}% {isAr ? 'تناغم' : 'Chem'}
+                            </div>
+                            <div className="w-full bg-[#08153b] h-2 rounded-full overflow-hidden border border-white/10 mt-1">
+                              <div
+                                className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full"
+                                style={{ width: `${chemVal}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextLevels = { ...save.playerLevels };
+                      SUPER_DREAM_TEAM_IDS.forEach((id) => {
+                        nextLevels[id] = 9;
+                      });
+                      onSaveChange({ ...save, playerLevels: nextLevels });
+                      setMessage(isAr ? '⭐ تم ترقية جميع نجوم فريق الأحلام إلى المستوى الأقصى (9) ومضاعفة التناغم!' : '⭐ All Dream Team stars upgraded to Max Level 9 with peak chemistry!');
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-[#040c24] font-black text-xs cursor-pointer shadow-lg hover:brightness-110"
+                  >
+                    {isAr ? '⚡ ترقية فورية قصوى لجميع النجوم' : '⚡ Instant Max Boost All Stars'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowDreamModal(false)}
+                    className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#040c24] font-black text-xs cursor-pointer shadow-lg"
+                  >
+                    {isAr ? 'حفظ وتثبيت الخطة' : 'Save & Lock Formation'}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>

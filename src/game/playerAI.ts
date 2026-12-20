@@ -234,12 +234,50 @@ export function buildPlayerAIBrain(p: PlayerProfile, personality: PlayerAIPerson
 
 const DIFF_IQ_MULT: Record<DifficultyLevel, number> = {
   BEGINNER: 0.62,
-  EASY: 0.76,
-  NORMAL: 0.88,
-  HARD: 0.97,
-  PRO: 1.08,
-  LEGEND: 1.28,
+  EASY: 0.78,
+  NORMAL: 0.94,
+  HARD: 1.08,
+  PRO: 1.22,
+  LEGEND: 1.38,
 };
+
+export type CpuAdaptiveMentality = 'BALANCED' | 'ULTRA_ATTACK' | 'PARK_BUS';
+
+/**
+ * Dynamically shifts CPU tactical posture based on scoreline and match clock
+ * so trailing AI presses fiercely and leading AI protects its box smartly.
+ */
+export function evaluateAdaptiveCpuMentality(
+  cpuScore: number,
+  userScore: number,
+  matchProgress: number,
+): CpuAdaptiveMentality {
+  const diff = cpuScore - userScore;
+  if (diff < 0 && matchProgress >= 0.55) return 'ULTRA_ATTACK';
+  if (diff > 0 && matchProgress >= 0.78) return 'PARK_BUS';
+  return 'BALANCED';
+}
+
+/**
+ * Computes smart lateral goal aim (-1..1 across goalmouth) targeting the open post away from GK,
+ * while yielding cleanly when the human player steers manually.
+ */
+export function computeSmartGoalCornerAimZ(
+  gkZ: number,
+  goalWidth: number,
+  shooterShoStat: number,
+  manualLateralInput: number,
+  hasManualInput: boolean,
+): number {
+  const halfCorner = goalWidth * 0.44;
+  if (hasManualInput) {
+    const clampedManual = clamp(manualLateralInput, -1, 1);
+    return clampedManual * halfCorner;
+  }
+  const openSide = gkZ >= 0 ? -1 : 1;
+  const precision = clamp(0.45 + shooterShoStat * 0.44, 0.42, 0.92);
+  return openSide * halfCorner * precision;
+}
 
 /**
  * Evaluate what the AI player with the ball should do right now,
@@ -268,10 +306,10 @@ export function evaluatePlayerOnBallDecision(
         isLegend && ctx.distToGoal > 12 && ctx.distToGoal < 28
           ? Math.random() < 0.68
           : Math.random() < brain.finesseBias && ctx.distToGoal > 9 && ctx.distToGoal < 26;
-      const aimCorner = (Math.random() < 0.5 ? -1 : 1) * (isLegend ? 0.86 : 0.48 + iq * 0.34);
+      const aimCorner = (Math.random() < 0.5 ? -1 : 1) * (isLegend ? 0.88 : 0.54 + iq * 0.34);
       const power = useFinesse
-        ? clamp(0.50 + (ctx.distToGoal / 36) * 0.30, 0.45, 0.80)
-        : clamp((isLegend ? 0.64 : 0.52) + (ctx.distToGoal / 34) * 0.34 + (Math.random() - 0.5) * 0.08, 0.50, 0.92);
+        ? clamp(0.54 + (ctx.distToGoal / 36) * 0.28, 0.48, 0.82)
+        : clamp((isLegend ? 0.68 : 0.56) + (ctx.distToGoal / 34) * 0.32 + (Math.random() - 0.5) * 0.08, 0.54, 0.94);
 
       return {
         action: useFinesse ? 'SHOOT_FINESSE' : 'SHOOT_POWER',

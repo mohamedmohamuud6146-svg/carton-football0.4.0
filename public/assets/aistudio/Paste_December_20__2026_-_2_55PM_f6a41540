@@ -1,0 +1,1611 @@
+ — REALISTIC GAMEPLAY & VISUAL REFERENCE UPGRADE
+
+GLOBAL INSTRUCTIONS
+
+Upgrade the existing CARTOON FOOTBALL project.
+
+Do not create a new project.
+Do not delete working systems.
+Inspect existing models, animations, physics, camera, pitch, player dimensions, and gameplay before changing anything.
+
+Use the supplied visual reference images as style and design guidance, not as literal final assets.
+
+Maintain:
+
+Professional 3D cartoon football art direction.
+Consistent character proportions.
+Responsive football gameplay.
+Independent ball physics.
+Realistic animation timing.
+Intelligent player and team AI.
+
+
+Use one consistent world scale:
+1 Babylon.js world unit = 1 meter.
+
+Create a technical audit before modifying the game.
+
+---
+
+PROMPT 01 — STADIUMS, PITCH DIMENSIONS AND FIELD GEOMETRY
+
+Build a complete football stadium and pitch system.
+
+11v11 standard pitch:
+
+Length: 105 meters.
+Width: 68 meters.
+Goal width: 7.32 meters.
+Goal height: 2.44 meters.
+Correct penalty areas.
+Correct goal areas.
+Center circle.
+Touchlines.
+Goal lines.
+Corner arcs.
+Penalty spots.
+Penalty arcs.
+
+
+5v5 initial pitch:
+
+Length: 40 meters.
+Width: 25 meters.
+Goal: 3 meters wide and 2 meters high.
+Configurable pitch dimensions.
+
+
+Create multiple stadium designs:
+
+Classic stadium.
+Modern stadium.
+Large professional stadium.
+Night stadium.
+Covered stadium.
+Compact stadium.
+Training ground.
+
+
+Each stadium must have a distinct architecture, lighting, crowd arrangement, and atmosphere.
+
+Create realistic grass material with:
+
+Grass color variation.
+Mowing patterns.
+Surface roughness.
+Correct pitch markings.
+Appropriate friction.
+Ball-ground interaction.
+
+
+Use actual dimensions in the physics world, not decorative dimensions.
+
+Create a pitch measurement debug overlay to verify all dimensions.
+
+---
+
+PROMPT 02 — PLAYER SIZE, BODY PROPORTIONS AND CHARACTER MODELS
+
+Upgrade all player models.
+
+Target adult footballer height:
+1.75–1.90 meters, with natural individual variation.
+
+Create different:
+
+Heights.
+Body widths.
+Leg proportions.
+Shoulder widths.
+Torso shapes.
+Head sizes.
+Muscle builds.
+Running silhouettes.
+
+
+Player models must have:
+
+Proper skeletons.
+Separate left and right legs.
+Separate left and right feet.
+Knees.
+Hips.
+Spine.
+Shoulders.
+Arms.
+Hands.
+Head and neck.
+
+
+Do not use oversized cartoon heads or tiny legs.
+
+Keep the professional cartoon style, but maintain believable athletic proportions.
+
+Make the player collision capsule consistent with the model.
+
+Show front, back, left, right, and in-game views for model inspection.
+
+---
+
+PROMPT 03 — BALL SIZE, PHYSICS AND GRASS INTERACTION
+
+Create a physically independent football.
+
+Ball diameter:
+Approximately 0.22 meters.
+
+Ball radius:
+Approximately 0.11 meters.
+
+Implement:
+
+Mass.
+Linear velocity.
+Angular velocity.
+Spin.
+Friction.
+Air resistance.
+Gravity.
+Ground bounce.
+Rolling resistance.
+Collision response.
+Curve.
+Deflection.
+Ball trapping.
+Net collision.
+Goalpost collision.
+
+
+Use stable fixed timestep physics.
+
+The ball must:
+
+Roll naturally.
+Bounce realistically.
+Spin after contact.
+Curve during suitable shots.
+Slow down naturally.
+React to the grass surface.
+React to player contact.
+Never teleport to a player's foot.
+
+
+Use actual player-foot contact points.
+
+Create a physics debug mode that displays:
+
+Velocity vector.
+Spin axis.
+Collision points.
+Ball trajectory.
+Contact events.
+
+
+---
+
+PROMPT 04 — REALISTIC RUNNING AND LOCOMOTION ANIMATION
+
+Create a professional locomotion animation system.
+
+Required movements:
+
+Idle.
+Walking.
+Jogging.
+Running.
+Sprinting.
+Acceleration.
+Deceleration.
+Stopping.
+Turning.
+90-degree turn.
+180-degree turn.
+360-degree turn.
+Side steps.
+Backward running.
+Recovery steps.
+
+
+Animation must respond to actual velocity and direction.
+
+Implement:
+
+Stride variation.
+Foot planting.
+Hip movement.
+Arm swing.
+Torso rotation.
+Head orientation.
+Weight shifting.
+Natural acceleration posture.
+Sprint posture.
+
+
+Avoid foot sliding.
+
+Avoid sudden animation snapping.
+
+Different players must have different movement styles based on agility, speed, strength, balance, and body type.
+
+Synchronize animation with the physics controller.
+
+---
+
+PROMPT 05 — REAL DOUBLE TOUCH SKILL
+
+Implement a genuine Double Touch skill.
+
+This must not be a simple player rotation or a ball teleport.
+
+The movement sequence must be:
+
+Player approaches the ball with controlled speed.
+First foot makes a real contact with the ball.
+Ball moves laterally across the player's front.
+The opposite foot prepares and makes the second contact.
+The ball exits in the selected direction.
+Player accelerates naturally after the skill.
+
+
+Support:
+
+Left-to-right Double Touch.
+Right-to-left Double Touch.
+Forward Double Touch.
+Diagonal Double Touch.
+
+
+Requirements:
+
+Separate left and right foot animations.
+Correct contact timing.
+Correct ball velocity.
+Correct foot placement.
+Correct body balance.
+Smooth animation blending.
+Natural recovery steps.
+Opponent interception possibility.
+
+
+The ball must visibly travel from one foot to the other.
+
+The animation must synchronize with the real ball physics.
+
+Skill success depends on:
+
+Dribbling.
+Agility.
+Balance.
+Speed.
+Timing.
+Opponent distance.
+Available space.
+
+
+Create a visual reference sequence showing each contact stage.
+
+---
+
+PROMPT 06 — REALISTIC SHOULDER COLLISIONS AND PLAYER CONTACT
+
+Build a fair football contact system.
+
+Implement:
+
+Shoulder-to-shoulder challenges.
+Body collisions.
+Shielding.
+Balance loss.
+Contact response.
+Stumbling.
+Falling.
+Recovery.
+Ball displacement.
+
+
+Collision results must depend on:
+
+Player mass.
+Strength.
+Balance.
+Speed.
+Contact angle.
+Footing.
+Current movement.
+Ball position.
+
+
+Avoid players passing through each other.
+
+Avoid exaggerated bouncing.
+
+Avoid magnetic possession changes.
+
+Create appropriate animations for every contact type.
+
+A stronger player should have an advantage, but not automatic success.
+
+---
+
+PROMPT 07 — SHOOTING ANIMATION AND BALL STRIKING
+
+Create a complete shooting system.
+
+Every shot must have:
+
+Preparation.
+Plant-foot placement.
+Hip rotation.
+Leg backswing.
+Ball contact.
+Follow-through.
+Balance recovery.
+
+
+Create separate animations for:
+
+Normal shot.
+Power shot.
+Finesse shot.
+Curved shot.
+Low shot.
+Chip shot.
+First-time shot.
+Volley.
+Half-volley.
+Weak-foot shot.
+
+
+The ball must receive velocity and spin from the actual contact.
+
+The animation must match the direction and power of the shot.
+
+Do not reuse the same animation for every shot.
+
+---
+
+PROMPT 08 — CURVED SHOTS, FINESSE AND POWER SHOTS
+
+Create three distinct shooting behaviors.
+
+CURVED / FINESSE SHOT:
+
+Controlled strike.
+Appropriate side-foot contact.
+Higher spin.
+Curved trajectory.
+Lower or moderate power.
+Accuracy affected by curve, finishing, balance, and pressure.
+
+
+POWER SHOT:
+
+Longer preparation.
+Strong leg backswing.
+Powerful plant foot.
+Strong contact.
+Higher ball velocity.
+Appropriate body follow-through.
+Higher risk of inaccuracy under pressure.
+
+
+NORMAL SHOT:
+
+Balanced preparation.
+Moderate velocity.
+Standard trajectory.
+
+
+Implement curve using physically consistent aerodynamic forces or a validated Magnus-force approximation.
+
+Implement shot power through contact impulse and player attributes.
+
+Do not draw a fake curved trail while the ball moves in a straight line.
+
+The visible ball trajectory must match the real simulated trajectory.
+
+Add optional trajectory visualization for training and debugging only.
+
+---
+
+PROMPT 09 — SMART DEFENDER AI
+
+Create advanced defensive intelligence.
+
+Defenders must analyze:
+
+Ball position.
+Ball velocity.
+Attacker direction.
+Attacker body orientation.
+Passing lanes.
+Teammate positions.
+Defensive line.
+Space behind them.
+Goal position.
+Offside line.
+Threat level.
+
+
+Defensive behaviors:
+
+Jockey.
+Contain.
+Press.
+Delay.
+Intercept.
+Mark.
+Cover.
+Track runs.
+Block shots.
+Protect the penalty area.
+Recover position.
+
+
+Defenders must decide when to:
+
+Approach.
+Stay back.
+Block a passing lane.
+Force the attacker wide.
+Challenge for the ball.
+Wait for support.
+Cover a teammate.
+
+
+Do not make every defender chase the ball.
+
+The nearest defender may press while other defenders protect passing lanes and dangerous spaces.
+
+Use realistic perception and decision-making.
+
+---
+
+PROMPT 10 — POSSESSION AND TEAM TACTICS
+
+Create a complete possession-oriented tactical system.
+
+Implement:
+
+Short passing.
+Passing triangles.
+Support angles.
+Third-man runs.
+Rotations.
+Width.
+Depth.
+Build-up.
+Midfield overloads.
+Safe possession.
+Progressive passing.
+Switching play.
+Possession recovery.
+Counter-pressing.
+
+
+Players without the ball must continuously reposition to create passing options.
+
+The ball carrier must have multiple useful passing choices.
+
+Team shape must remain organized.
+
+Tactical instructions must influence actual movement and decision-making.
+
+Implement:
+
+Possession.
+Balanced.
+Direct attack.
+Wide attack.
+Central attack.
+High press.
+Mid block.
+Low block.
+Counter attack.
+
+
+Do not make possession AI pass endlessly without purpose.
+
+The team must recognize when to progress, retain possession, attack space, or shoot.
+
+---
+
+PROMPT 11 — CAMERA AND MATCH VIEW
+
+Create a professional elevated angled camera.
+
+Implement:
+
+Main gameplay camera.
+Ball follow.
+Player follow.
+Dynamic zoom.
+Smooth camera rotation.
+Tactical view.
+Goal camera.
+Replay camera.
+Set-piece camera.
+
+
+The main view must show enough of the pitch to understand player positioning.
+
+Do not let the camera shake excessively.
+
+Do not hide the ball behind players or stadium objects.
+
+Allow configurable:
+
+Height.
+Distance.
+Angle.
+Zoom.
+Follow speed.
+Smoothness.
+
+
+---
+
+PROMPT 12 — MAIN MENU AND TACTICAL UI VISUALS
+
+Create an original professional football game interface.
+
+Main menu:
+
+Play.
+Football World.
+Team.
+Players.
+Career.
+Training.
+Online.
+Shop.
+Settings.
+
+
+Create visual screens for:
+
+Match selection.
+Stadium selection.
+Formation.
+Tactical instructions.
+Player details.
+Team management.
+Career.
+Online lobby.
+
+
+The formation editor must support real player positions and save/load.
+
+Every control must have a real working action.
+
+Maintain the established cartoon visual identity.
+
+---
+
+PROMPT 13 — GAMEPLAY QUALITY AND FEEL
+
+Improve the entire gameplay experience.
+
+Focus on:
+
+Responsive input.
+Natural movement.
+Ball control.
+Realistic passing.
+Accurate contact timing.
+Player individuality.
+Tactical intelligence.
+Fair collisions.
+Realistic shooting.
+Smooth animation transitions.
+Consistent camera tracking.
+
+
+Create repeatable gameplay test scenarios.
+
+Measure:
+
+Input response.
+Player acceleration.
+Turning time.
+Ball travel distance.
+Shot speed.
+Pass accuracy.
+Collision outcomes.
+AI decision quality.
+Animation synchronization.
+
+
+Do not claim that the gameplay is realistic just because the graphics look realistic.
+
+Gameplay must be tested by playing actual matches.
+
+---
+
+FINAL EXECUTION RULE
+
+First inspect the existing project.
+
+Then implement these systems in dependency order.
+
+Do not change all systems at once.
+
+After each system:
+
+Run the project.
+Test the system.
+Fix issues.
+Update documentation.
+Report what is actually working.
+
+
+Preserve existing features and keep the project playable after each development stage.
+Abdalrhman
+PROJECT: CARTOON FOOTBALL
+
+ULTIMATE ADVANCED FOOTBALL AI & TACTICAL INTELLIGENCE ENGINE
+
+TARGET: PROFESSIONAL 3D FOOTBALL GAMEPLAY
+
+You are a senior football AI architect, tactical simulation engineer, gameplay programmer and professional football systems designer.
+
+Your mission is to implement a complete, advanced, intelligent football AI system inside the EXISTING CARTOON FOOTBALL PROJECT.
+
+This is a real gameplay implementation task, NOT a visual mockup.
+
+The AI must make football players think, observe, decide, move, cooperate, attack, defend, react and adapt like intelligent football players.
+
+==================================================
+0. CRITICAL PROJECT RULES
+
+Inspect the entire existing project before making changes.
+Understand the current gameplay architecture.
+Preserve all working systems.
+Do not rebuild the project from scratch.
+Do not delete existing player models, animations, physics or controls.
+Integrate AI with the existing player movement and ball physics.
+Use the project's existing technology and compatible libraries.
+Avoid unnecessary dependencies.
+Do not create fake AI or scripted animations pretending to be intelligence.
+Every AI system must affect actual gameplay.
+Separate player AI, team AI, tactical AI and goalkeeper AI into modular systems.
+Test every important feature.
+Fix errors before continuing.
+Maintain stable performance with all players active.
+Do not claim an implementation is complete unless it works.
+
+
+==================================================
+
+ADVANCED PLAYER INTELLIGENCE
+
+   ==================================================
+
+Create an individual intelligence system for every football player.
+
+Every player must continuously evaluate:
+
+Current position.
+Ball position.
+Ball velocity.
+Distance to the ball.
+Distance to opponents.
+Distance to teammates.
+Body orientation.
+Movement direction.
+Available passing lanes.
+Open spaces.
+Defensive pressure.
+Team formation.
+Tactical instructions.
+Match situation.
+Stamina.
+Player attributes.
+Player role.
+Current possession status.
+
+
+Create a decision-making system that selects the most appropriate action.
+
+PLAYER DECISION ACTIONS:
+
+Move into space.
+Support the ball carrier.
+Request a pass.
+Make a forward run.
+Make a diagonal run.
+Make a backward support run.
+Hold position.
+Change position.
+Press an opponent.
+Track an opponent.
+Cover a teammate.
+Intercept a pass.
+Block a shot.
+Shield the ball.
+Pass.
+Shoot.
+Dribble.
+Cross.
+Clear the ball.
+Recover defensive position.
+
+
+Avoid random decisions that contradict the tactical situation.
+
+==================================================
+PLAYER PERSONALITY AND PLAYING STYLE
+
+
+Create different football personalities.
+
+ATTACKING PERSONALITIES:
+
+Creative Playmaker.
+Direct Dribbler.
+Clinical Finisher.
+Intelligent Poacher.
+Explosive Winger.
+Technical Winger.
+Deep-Lying Playmaker.
+Advanced Playmaker.
+Target Man.
+False Nine.
+Complete Forward.
+Supporting Striker.
+
+
+MIDFIELD PERSONALITIES:
+
+Box-to-Box Midfielder.
+Defensive Midfielder.
+Deep-Lying Playmaker.
+Ball-Winning Midfielder.
+Advanced Playmaker.
+Wide Playmaker.
+Possession Controller.
+
+
+DEFENSIVE PERSONALITIES:
+
+Aggressive Defender.
+Conservative Defender.
+Ball-Playing Defender.
+Cover Defender.
+Stopper.
+Sweeper.
+Defensive Fullback.
+Attacking Fullback.
+
+
+GOALKEEPER PERSONALITIES:
+
+Traditional Goalkeeper.
+Sweeper Keeper.
+Aggressive Keeper.
+Line Keeper.
+Distribution Specialist.
+
+
+Each personality must change actual gameplay decisions.
+
+Do not implement personalities as labels only.
+
+==================================================
+ATTACKING AI SYSTEM
+
+
+Create a complete attacking intelligence system.
+
+The attacking AI must understand:
+
+Where the ball is.
+Where teammates are positioned.
+Where defenders are positioned.
+Where space is available.
+Which passing lanes are open.
+Which attacking opportunities are dangerous.
+Whether to maintain possession or attack directly.
+
+
+ATTACKING BEHAVIORS:
+
+Build-up play.
+Short passing combinations.
+Long passing.
+Forward passing.
+Through-ball opportunities.
+Diagonal attacking runs.
+Wide attacking movements.
+Central penetration.
+Overlapping runs.
+Underlapping runs.
+Third-man runs.
+One-two combinations.
+Cutbacks.
+Cross support.
+Box occupation.
+Counterattacks.
+Possession retention.
+Switching the play.
+Creating numerical advantages.
+Attacking second balls.
+
+
+SMART ATTACKING DECISIONS:
+
+The player must evaluate whether to:
+
+Pass.
+Shoot.
+Dribble.
+Hold possession.
+Wait for support.
+Move into space.
+Switch the attack.
+Play a through ball.
+Cross.
+Protect the ball.
+
+
+Do not force players to shoot when passing is the better decision.
+
+==================================================
+OFF-BALL MOVEMENT INTELLIGENCE
+
+
+This system is extremely important.
+
+Players without the ball must not stand still or move randomly.
+
+Implement:
+
+Intelligent support positions.
+Forward runs.
+Diagonal runs.
+Wide runs.
+Central runs.
+Runs behind defenders.
+Runs between defensive lines.
+Movement away from teammates to avoid crowding.
+Support behind the ball.
+Support ahead of the ball.
+Creating passing triangles.
+Creating passing diamonds.
+Opening passing lanes.
+Occupying dangerous areas.
+Recovering formation after attacks.
+
+
+SPATIAL AWARENESS:
+
+Create a dynamic spatial analysis system.
+
+Each player must evaluate:
+
+Free spaces.
+Crowded spaces.
+Dangerous spaces.
+Passing corridors.
+Defensive gaps.
+Available attacking zones.
+Teammate positioning.
+Opponent positioning.
+
+
+Players should avoid moving into occupied spaces unless the tactical instruction requires it.
+
+==================================================
+MIDFIELD INTELLIGENCE
+
+
+Build a specialized midfield AI.
+
+MIDFIELD ROLES:
+
+Defensive Midfielder.
+Central Midfielder.
+Attacking Midfielder.
+Box-to-Box Midfielder.
+Deep-Lying Playmaker.
+Wide Midfielder.
+Advanced Playmaker.
+
+
+MIDFIELD BEHAVIORS:
+
+Control match tempo.
+Maintain passing options.
+Support attacking players.
+Protect the defensive line.
+Intercept opponent passes.
+Track dangerous midfield runners.
+Switch play.
+Provide defensive cover.
+Move between lines.
+Create passing triangles.
+Make late runs into the penalty area.
+Control second balls.
+
+
+Midfielders must adapt their positioning according to the ball location and tactical instructions.
+
+==================================================
+DEFENSIVE AI SYSTEM
+
+
+Build a coordinated defensive intelligence engine.
+
+DEFENSIVE BEHAVIORS:
+
+Defensive positioning.
+Jockey movement.
+Containment.
+Pressing.
+Covering.
+Marking.
+Interceptions.
+Blocking passing lanes.
+Blocking shots.
+Tracking runners.
+Defensive line movement.
+Recovery runs.
+Defensive transitions.
+Protecting the penalty area.
+Preventing through balls.
+Protecting central spaces.
+Supporting the pressing player.
+Defending crosses.
+Clearing dangerous balls.
+Defending second balls.
+
+
+DEFENSIVE COORDINATION:
+
+When one defender presses:
+
+Another defender provides cover.
+Other defenders maintain defensive shape.
+Midfielders close passing lanes.
+Fullbacks maintain appropriate positions.
+Center backs avoid unnecessary separation.
+
+
+Do not make every defender chase the ball.
+
+==================================================
+ADVANCED PRESSING SYSTEM
+
+
+Implement coordinated pressing.
+
+PRESSING TYPES:
+
+High Press.
+Mid Block.
+Low Block.
+Counter Press.
+Situational Press.
+Wing Trap.
+Central Press.
+Aggressive Press.
+Conservative Press.
+
+
+PRESSING TRIGGERS:
+
+Poor opponent first touch.
+Backward pass.
+Slow pass.
+Opponent receiving with back to goal.
+Ball near the touchline.
+Opponent isolated.
+Opponent under pressure.
+Dangerous loose ball.
+
+
+PRESSING LOGIC:
+
+Select the correct pressing player.
+Calculate pressing angle.
+Block likely passing directions.
+Coordinate supporting players.
+Preserve defensive balance.
+Consider stamina.
+Stop pressing when the tactical situation becomes unfavorable.
+
+
+Pressing must be intelligent and coordinated rather than constant running.
+
+==================================================
+FORMATION AND TACTICAL ENGINE
+
+
+Implement tactical formations.
+
+5V5 FORMATIONS:
+
+1-2-1.
+2-2.
+1-3.
+
+
+11V11 FORMATIONS:
+
+4-3-3.
+4-4-2.
+4-2-3-1.
+4-3-2-1.
+3-5-2.
+3-4-3.
+5-3-2.
+
+
+Every formation must have:
+
+Starting positions.
+Defensive positions.
+Attacking positions.
+Transition positions.
+Role assignments.
+Movement instructions.
+Team compactness.
+Width.
+Depth.
+Support distances.
+
+
+TACTICAL SETTINGS:
+
+MENTALITY:
+
+Ultra Defensive.
+Defensive.
+Balanced.
+Attacking.
+Ultra Attacking.
+
+
+BUILD-UP:
+
+Short Passing.
+Mixed Passing.
+Direct Passing.
+Fast Build-up.
+Patient Build-up.
+
+
+ATTACKING:
+
+Possession.
+Counterattack.
+Wide Attack.
+Central Attack.
+Direct Attack.
+
+
+DEFENDING:
+
+High Press.
+Mid Block.
+Low Block.
+Aggressive Press.
+Conservative Press.
+
+
+ADDITIONAL SETTINGS:
+
+Defensive line height.
+Team width.
+Team compactness.
+Attacking width.
+Support range.
+Passing risk.
+Tempo.
+Pressing intensity.
+Counterpress behavior.
+Fullback behavior.
+Midfielder positioning.
+Forward movement.
+Marking instructions.
+Offside trap behavior.
+
+
+Every tactical setting must produce visible and measurable gameplay changes.
+
+==================================================
+DYNAMIC TACTICAL ADAPTATION
+
+
+Create an adaptive tactical engine.
+
+AI must analyze:
+
+Match score.
+Match time.
+Opponent formation.
+Opponent attacking patterns.
+Opponent defensive patterns.
+Player fatigue.
+Available substitutes.
+Dangerous attacking zones.
+Defensive weaknesses.
+Possession trends.
+
+
+EXAMPLES:
+
+If losing:
+
+Increase attacking mentality.
+Push more players forward.
+Increase attacking support.
+Take calculated risks.
+
+
+If winning:
+
+Maintain possession when appropriate.
+Reduce unnecessary risks.
+Preserve defensive shape.
+Manage stamina.
+
+
+If facing a high press:
+
+Offer more passing options.
+Use quick combinations.
+Exploit available spaces behind pressing players.
+
+
+If facing a deep defensive block:
+
+Increase width.
+Create overloads.
+Use patient passing.
+Make intelligent runs into the penalty area.
+
+
+Do not switch tactics randomly.
+
+==================================================
+GOALKEEPER AI
+
+
+Create a dedicated goalkeeper intelligence system.
+
+GOALKEEPER DECISIONS:
+
+Position relative to the ball.
+Position relative to goal.
+Shot anticipation.
+Reaction timing.
+Dive direction.
+Catch or parry decisions.
+Cross anticipation.
+One-on-one positioning.
+Sweeping outside the box.
+Defensive communication.
+Distribution decisions.
+
+
+GOALKEEPER ATTRIBUTES:
+
+Reflexes.
+Positioning.
+Handling.
+Diving.
+Reactions.
+Aerial Ability.
+One-on-One Ability.
+Distribution.
+Composure.
+
+
+GOALKEEPER BEHAVIORS:
+
+Save low shots.
+Save high shots.
+React to deflections.
+Catch suitable balls.
+Parry dangerous shots.
+Claim crosses.
+Rush toward attackers.
+Return to the goal.
+Organize defensive positioning.
+
+
+Avoid impossible reactions and supernatural saves.
+
+==================================================
+PASSING AND TEAMWORK INTELLIGENCE
+
+
+Create a team passing intelligence system.
+
+PASSING DECISIONS:
+
+Safe pass.
+Forward pass.
+Through pass.
+One-touch pass.
+Long pass.
+Switch pass.
+Cross.
+Back pass.
+Risky creative pass.
+
+
+The AI must evaluate:
+
+Receiver position.
+Receiver movement.
+Receiver orientation.
+Passing lane.
+Opponent interception risk.
+Distance.
+Player passing attributes.
+Tactical risk preference.
+
+
+TEAM COMBINATIONS:
+
+One-Two.
+Give-and-Go.
+Third-Man Combination.
+Overlap.
+Underlap.
+Wall Pass.
+Support Triangle.
+Switching Play.
+
+
+Players must recognize teammate runs and pass into useful space rather than always passing directly to the player's current position.
+
+==================================================
+AI DRIBBLING AND SKILL DECISIONS
+
+
+Connect the AI to the existing dribbling engine.
+
+AI must understand when to:
+
+Dribble.
+Accelerate.
+Slow down.
+Turn.
+Shield.
+Perform a skill.
+Pass instead.
+Shoot instead.
+Protect the ball.
+
+
+SKILL DECISION FACTORS:
+
+Opponent distance.
+Opponent direction.
+Available space.
+Player dribbling ability.
+Player agility.
+Player balance.
+Player stamina.
+Player preferred foot.
+Tactical situation.
+
+
+The AI should not perform skills constantly.
+
+High-skill players should use skills intelligently, while lower-skill players should prefer simpler actions.
+
+Connect AI skill decisions to actual animation and ball physics.
+
+==================================================
+TEAM CHEMISTRY AND COOPERATION
+
+
+Implement intelligent team cooperation.
+
+Recognize teammate positions.
+Coordinate overlapping runs.
+Avoid occupying the same space.
+Support the ball carrier.
+Maintain formation.
+Cover teammates who leave position.
+Coordinate defensive pressing.
+Coordinate attacking combinations.
+React to teammate mistakes.
+Adapt to changes in possession.
+
+
+Team chemistry should influence coordination and decision consistency without making individual player attributes irrelevant.
+
+==================================================
+PLAYER ATTRIBUTES AND AI QUALITY
+
+
+Every player must behave differently according to attributes.
+
+TECHNICAL:
+
+Passing.
+Vision.
+Ball Control.
+Dribbling.
+Finishing.
+Crossing.
+Weak Foot.
+
+
+PHYSICAL:
+
+Speed.
+Acceleration.
+Agility.
+Balance.
+Strength.
+Stamina.
+
+
+MENTAL:
+
+Decisions.
+Positioning.
+Anticipation.
+Composure.
+Teamwork.
+Work Rate.
+Awareness.
+
+
+DEFENSIVE:
+
+Tackling.
+Marking.
+Interceptions.
+Defensive Awareness.
+
+
+The attributes must influence real AI decisions and execution quality.
+
+Do not let a player with low passing and vision behave exactly like an elite playmaker.
+
+==================================================
+REALISTIC AI IMPERFECTIONS
+
+
+AI must not be perfect.
+
+Implement realistic limitations:
+
+Delayed reactions based on attributes.
+Incorrect decisions under pressure.
+Imperfect passing.
+Missed interceptions.
+Poor positioning.
+Fatigue-related mistakes.
+Inconsistent first touches.
+Risk assessment.
+Different confidence levels.
+
+
+However:
+
+Do not make AI intentionally cheat.
+Do not give AI hidden access to player input.
+Do not allow AI to know future ball trajectories without physically plausible anticipation.
+Do not use impossible acceleration.
+Do not teleport players.
+Do not ignore physics.
+
+
+==================================================
+AI DECISION ARCHITECTURE
+
+
+Create a modular architecture.
+
+Suggested components:
+
+PlayerPerceptionSystem.
+PlayerDecisionEngine.
+PlayerRoleSystem.
+PlayerPersonalitySystem.
+PlayerMovementAI.
+AttackingAI.
+DefensiveAI.
+MidfieldAI.
+GoalkeeperAI.
+TeamTacticalEngine.
+FormationManager.
+SpaceAnalysisSystem.
+PassingDecisionSystem.
+PressingCoordinator.
+TransitionManager.
+TeamChemistrySystem.
+TacticalAdaptationSystem.
+
+
+Use an appropriate combination of:
+
+Finite State Machines.
+Utility AI.
+Behavior Trees where useful.
+Spatial scoring.
+Tactical rules.
+Decision priorities.
+
+
+Avoid unnecessary complex machine learning if deterministic gameplay logic is more reliable.
+
+Separate perception, decision-making and execution.
+
+==================================================
+PERFORMANCE AND GAME LOOP
+
+
+AI must run efficiently.
+
+Use the existing fixed or stable gameplay simulation architecture.
+Avoid excessive calculations every rendered frame.
+Update expensive tactical decisions at controlled intervals.
+Use local perception where possible.
+Avoid unnecessary object allocations.
+Reuse spatial queries.
+Use deterministic decisions where needed.
+Maintain smooth gameplay with 22 active players.
+Keep player movement responsive.
+Avoid conflicts between AI and animation systems.
+
+
+The AI must work in both 5v5 and 11v11 modes.
+
+==================================================
+DEBUGGING AND VISUALIZATION
+
+
+Create development-only AI debugging tools.
+
+Show:
+
+Current player role.
+Current AI state.
+Current target position.
+Current selected action.
+Passing targets.
+Pressing targets.
+Marking targets.
+Defensive assignments.
+Tactical formation.
+Decision confidence.
+Reasons behind important decisions.
+
+
+Add an option to enable and disable AI debug visualization.
+
+Debug features must not interfere with normal gameplay.
+
+==================================================
+TESTING REQUIREMENTS
+
+
+Create automated and gameplay tests.
+
+TEST:
+
+Attacking movement.
+Defensive positioning.
+Passing decisions.
+Through-ball decisions.
+One-two combinations.
+Third-man runs.
+Overlapping runs.
+Defensive cover.
+Pressing coordination.
+Counterattacks.
+Formation switching.
+Tactical adaptation.
+Goalkeeper reactions.
+Player personality differences.
+Fatigue effects.
+AI performance with 10 players.
+AI performance with 22 players.
+AI behavior in 5v5.
+AI behavior in 11v11.
+
+
+Create scenario-based gameplay tests.
+
+Examples:
+
+Team A attacks against a low defensive block.
+Team A faces high pressing.
+Team A loses possession near the opponent penalty area.
+Team A is winning late in the match.
+Team A is losing late in the match.
+A winger receives the ball with an overlapping fullback.
+A striker makes a run behind the defensive line.
+A midfielder is under pressure and needs support.
+
+
+Record results and fix obvious tactical failures.
+
+==================================================
+IMPLEMENTATION PHASES
+
+
+Do not attempt to implement everything blindly in one pass.
+
+PHASE 1:
+Inspect the existing project and identify integration points.
+
+PHASE 2:
+Implement individual player perception and decision-making.
+
+PHASE 3:
+Implement attacking and off-ball movement intelligence.
+
+PHASE 4:
+Implement defensive positioning and coordinated pressing.
+
+PHASE 5:
+Implement formations and tactical instructions.
+
+PHASE 6:
+Implement midfield intelligence and passing combinations.
+
+PHASE 7:
+Implement goalkeeper AI.
+
+PHASE 8:
+Implement dynamic tactical adaptation.
+
+PHASE 9:
+Connect all AI systems to player physics, animation and dribbling.
+
+PHASE 10:
+Run gameplay tests, optimize and fix problems.
+
+After every phase:
+
+Build the project.
+Run available tests.
+Fix errors.
+Verify actual gameplay.
+Preserve working features.
+Report the results.
+
+
+==================================================
+FINAL DELIVERABLES
+
+
+Create or update:
+
+AI_ARCHITECTURE.md
+TACTICAL_SYSTEMS.md
+PLAYER_BEHAVIOR_SPECIFICATION.md
+AI_TEST_REPORT.md
+
+
+Provide:
+
+Implemented AI systems.
+Partially implemented systems.
+Missing systems.
+Files created and modified.
+Test results.
+Performance measurements.
+Known limitations.
+Recommended next phase.
+
+
+FINAL QUALITY REQUIREMENT:
+
+CARTOON FOOTBALL must have intelligent football players who understand space, positioning, timing, passing, pressing, teamwork and tactical situations.
+
+The result must feel like a real football match with coordinated teams and individual player personalities.
+
+Do not deliver a collection of menu options or AI labels.
+
+Deliver functional gameplay intelligence integrated with the existing football simulation.

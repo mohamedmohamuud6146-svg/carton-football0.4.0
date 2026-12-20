@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminControlApp } from './components/AdminControlApp';
 import { CupScreen } from './components/CupScreen';
 import { GameCanvas } from './components/GameCanvas';
+import { LeaderboardModal } from './components/LeaderboardModal';
 import { MainMenu } from './components/MainMenu';
 import { MatchHUD } from './components/MatchHUD';
 import { MatchHubScreen } from './components/MatchHubScreen';
@@ -15,8 +16,11 @@ import { SettingsModal } from './components/SettingsModal';
 import { SquadScreen } from './components/SquadScreen';
 import { StoreScreen } from './components/StoreScreen';
 import type { FootballEngine } from './game/engine';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth, signInWithGoogle, signOutCloud, testConnection } from './firebase';
 import { useGamepad } from './hooks/useGamepad';
 import { useRemoteMobilePads } from './hooks/useRemoteMobilePads';
+import { loadCloudSave, submitMatchReport, syncSaveToCloud } from './services/cloudSync';
 import { friendMatchClient } from './services/friendMatchClient';
 import { useLiveConfig } from './services/liveConfigClient';
 import { loadRuntimePatches } from './services/patchLoader';
@@ -69,8 +73,16 @@ export default function App() {
     }
   });
   const [padModalOpen, setPadModalOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<MatchSnapshot | null>(null);
   const [engineInstance, setEngineInstance] = useState<FootballEngine | null>(null);
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const cloudUserRef = useRef<User | null>(null);
+  cloudUserRef.current = cloudUser;
+  const saveRef = useRef<SaveData>(save);
+  saveRef.current = save;
   const matchContextRef = useRef<MatchContextType>('FRIENDLY');
   const cupSubContextRef = useRef<'CUP' | 'LEAGUE' | 'UCL'>('CUP');
   const engineRef = useRef<FootballEngine | null>(null);
@@ -82,6 +94,43 @@ export default function App() {
   const { config: liveConfig, lastBroadcast, clearBroadcast } = useLiveConfig();
   const liveConfigRef = useRef(liveConfig);
   liveConfigRef.current = liveConfig;
+
+  // Verify Firestore connection and subscribe to Google Auth state
+  useEffect(() => {
+    void testConnection();
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setCloudUser(user);
+      if (!user) {
+        setCloudSynced(false);
+        return;
+      }
+      if (user.emailVerified) {
+        setCloudBusy(true);
+        void loadCloudSave(user.uid)
+          .then(async (remoteSave) => {
+            const local = saveRef.current;
+            if (
+              remoteSave &&
+              (remoteSave.matchesPlayed > local.matchesPlayed ||
+                remoteSave.ownedPlayerIds.length > local.ownedPlayerIds.length)
+            ) {
+              setSave(remoteSave);
+              persistSave(remoteSave);
+            } else {
+              await syncSaveToCloud(user.uid, user.displayName ?? 'Manager', local);
+            }
+            setCloudSynced(true);
+          })
+          .catch(() => {
+            setCloudSynced(false);
+          })
+          .finally(() => {
+            setCloudBusy(false);
+          });
+      }
+    });
+    return () => unsub();
+  }, []);
 
   // Sync live GK save difficulty cap to running FootballEngine
   useEffect(() => {
@@ -124,8 +173,44 @@ export default function App() {
     engine.setLiveGkSaveCap(liveConfigRef.current.settings.gkSaveCap);
   }, []);
 
+  const handleCloudSignIn = useCallback(async () => {
+    setCloudBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch {
+      // user closed popup or sign-in cancelled
+    } finally {
+      setCloudBusy(false);
+    }
+  }, []);
+
+  const handleCloudSignOut = useCallback(async () => {
+    setCloudBusy(true);
+    try {
+      await signOutCloud();
+      setCloudSynced(false);
+    } finally {
+      setCloudBusy(false);
+    }
+  }, []);
+
+  const handleCloudSyncNow = useCallback(async () => {
+    const u = cloudUserRef.current;
+    if (!u || !u.emailVerified) return;
+    setCloudBusy(true);
+    try {
+      await syncSaveToCloud(u.uid, u.displayName ?? 'Manager', saveRef.current);
+      setCloudSynced(true);
+    } catch {
+      setCloudSynced(false);
+    } finally {
+      setCloudBusy(false);
+    }
+  }, []);
+
   const handleMatchFinish = useCallback(
     (result: { homeScore: number; awayScore: number; coinsAwarded: number; stats: MatchStats }) => {
+      let computedNext: SaveData | null = null;
       setSave((prev) => {
         const won = result.homeScore > result.awayScore;
         const draw = result.homeScore === result.awayScore;
@@ -157,8 +242,22 @@ export default function App() {
         } else {
           persistSave(next);
         }
+        computedNext = next;
         return next;
       });
+
+      const u = cloudUserRef.current;
+      if (u && u.emailVerified && computedNext) {
+        const latestSave = computedNext;
+        void syncSaveToCloud(u.uid, u.displayName ?? 'Manager', latestSave).catch(() => undefined);
+        void submitMatchReport(u.uid, {
+          context: matchContextRef.current === 'CUP' ? cupSubContextRef.current : matchContextRef.current,
+          homeTeam: saveRef.current.settings.homeTeamId ?? 'Home FC',
+          awayTeam: saveRef.current.settings.awayTeamId ?? 'Away FC',
+          homeScore: result.homeScore,
+          awayScore: result.awayScore,
+        }).catch(() => undefined);
+      }
     },
     [],
   );
@@ -283,6 +382,17 @@ export default function App() {
           save={save}
           gamepadConnected={gamepad.connected}
           mobilePadsCount={mobilePads.connectedCount}
+          cloudUser={
+            cloudUser
+              ? { uid: cloudUser.uid, displayName: cloudUser.displayName, email: cloudUser.email }
+              : null
+          }
+          cloudBusy={cloudBusy}
+          cloudSynced={cloudSynced}
+          onCloudSignIn={handleCloudSignIn}
+          onCloudSignOut={handleCloudSignOut}
+          onCloudSyncNow={handleCloudSyncNow}
+          onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onNavigate={setScreen}
           onOpenMatchHub={() => setScreen('MATCH_HUB')}
           onOpenMobilePads={() => setPadModalOpen(true)}
@@ -414,6 +524,15 @@ export default function App() {
         onStartHosting={mobilePads.startHosting}
         buildControllerUrl={mobilePads.buildControllerUrl}
         onStartLocalMatch={handleStartLocalMP}
+      />
+
+      {/* Global Cloud Leaderboard Modal */}
+      <LeaderboardModal
+        open={leaderboardOpen}
+        isAr={save.settings.language === 'ar'}
+        save={save}
+        currentUid={cloudUser?.uid ?? null}
+        onClose={() => setLeaderboardOpen(false)}
       />
 
       {/* Live Broadcast Toast pushed from Control App */}
